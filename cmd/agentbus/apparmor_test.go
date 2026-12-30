@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/staysup/agentbus/netjail"
 )
 
 // install.sh writes the AppArmor profile from its own copy of
@@ -40,11 +38,15 @@ func TestAppArmorProfileInInstall(t *testing.T) {
 	}
 }
 
-// One rule for which paths a profile may name: install.sh's plain_path and
-// netjail.ProfilePathPlain answer the same for every path, so the runner's
-// advice never offers a profile command that install.sh refuses (review
-// round 2), and a path with a space gets none (round 1).
-func TestProfilePathShared(t *testing.T) {
+// profilePathChars are the characters a path an AppArmor profile names may
+// hold: AppArmor reads a profile's path as a pattern, and these are never
+// part of one, so the path names one file.
+const profilePathChars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/._+-"
+
+// install.sh's plain_path takes a path for a profile only when it holds no
+// other character than profilePathChars: a path with a space gets none
+// (review round 1), and none with a pattern's character.
+func TestProfilePathPlain(t *testing.T) {
 	t.Parallel()
 	b, err := os.ReadFile(filepath.Join(root(t), "install.sh"))
 	if err != nil {
@@ -57,8 +59,8 @@ func TestProfilePathShared(t *testing.T) {
 		t.Fatal("install.sh has no plain_path")
 	}
 	fn := s[i : i+j+3]
-	if !strings.Contains(fn, "*[!"+netjail.ProfilePathChars+"]*") {
-		t.Fatalf("install.sh's plain_path does not test netjail.ProfilePathChars:\n%s", fn)
+	if !strings.Contains(fn, "*[!"+profilePathChars+"]*") {
+		t.Fatalf("install.sh's plain_path does not test profilePathChars:\n%s", fn)
 	}
 	for _, p := range []string{
 		"/usr/local/bin/agentbus", "/opt/agentbus-ci/netjail.test", "/opt/a+b/agent_bus-1.0",
@@ -71,8 +73,8 @@ func TestProfilePathShared(t *testing.T) {
 		if _, ok := err.(*exec.ExitError); err != nil && !ok {
 			t.Fatal(err)
 		}
-		if goes := netjail.ProfilePathPlain(p); sh != goes {
-			t.Errorf("%q: install.sh says %v, netjail says %v", p, sh, goes)
+		if goes := p != "" && strings.Trim(p, profilePathChars) == ""; sh != goes {
+			t.Errorf("%q: install.sh says %v, want %v", p, sh, goes)
 		}
 	}
 }

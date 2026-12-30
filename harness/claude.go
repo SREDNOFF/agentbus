@@ -712,7 +712,7 @@ func claudeHomeSettings(pins map[string]string) []string {
 }
 
 // claudeNoProxy exempts the loopback gateway from any proxy a settings.json sets
-// (localhost and both IPv4 and IPv6 loopback), matching netjail's own NO_PROXY.
+// (localhost and both IPv4 and IPv6 loopback).
 const claudeNoProxy = "localhost,127.0.0.1,::1"
 
 // LoginFiles is Claude Code's own login file: $CLAUDE_CONFIG_DIR/.credentials.json,

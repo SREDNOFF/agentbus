@@ -107,9 +107,6 @@ func TestPackageLayers(t *testing.T) {
 		// models, the lists of models control reads, uses nothing of the
 		// module.
 		{[]string{"models"}, anything},
-		// netjail, which closes an agent off from the network, uses
-		// nothing of the module.
-		{[]string{"netjail"}, anything},
 		// homefiles, which copies the policy's home_files into a session's
 		// home, uses nothing of the module.
 		{[]string{"homefiles"}, anything},
@@ -118,7 +115,7 @@ func TestPackageLayers(t *testing.T) {
 		// runner side uses it: control knows a wall by its level and the
 		// runner's report, never builds one.
 		{[]string{"wall"}, append([]string{"harness", "run", "agents", "workspace", "api", "gateway", "adapter", "event",
-			"cost", "replay", "store", "body", "logfile", "settings", "cmd", "folders", "credentials", "netjail",
+			"cost", "replay", "store", "body", "logfile", "settings", "cmd", "folders", "credentials",
 			"homefiles", "models", "ids"}, jobSide...)},
 		{controlSide, []string{"wall"}},
 		// testwait, the one way a test waits, proctest, how a test reads a

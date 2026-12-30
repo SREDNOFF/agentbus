@@ -68,7 +68,7 @@ needs_apparmor() {
 
 # plain_path: $1 holds only the characters a profile's path may hold.
 # AppArmor reads that path as a pattern, and these are never part of one.
-# netjail.ProfilePathChars is the same set, and a test checks both agree.
+# cmd/agentbus's TestProfilePathPlain checks it.
 # Spelled out, not as ranges: A-Z under a UTF-8 locale may take in ü.
 plain_path() {
   case "$1" in

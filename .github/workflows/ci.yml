@@ -163,12 +163,10 @@ jobs:
           echo "gate-rest: $REST, groups: $GROUP_RESULT, wall: $WALL"
           test "$REST" = success && test "$GROUP_RESULT" = success && test "$WALL" = success
 
-  # Ubuntu 24.04 refuses user namespaces with capabilities to a program
-  # without an AppArmor profile, so the gate above skips the network-jail
-  # tests there. This job installs the profile with
-  # install.sh, for test binaries put where only root can change them
-  # (install.sh refuses any other path), and runs those tests with
-  # AGENTBUS_TEST_WALL=required, so a skip fails.
+  # install.sh still writes the AppArmor profile a release before 0.7.9
+  # needs on Ubuntu 24.04 (install.sh apparmor), and only for a path no user
+  # but root can change. The job's name is the one it had while it tested the
+  # network jail (up to 0.7.8): a landing waits for it.
   apparmor:
     name: Network jail under AppArmor (ubuntu-24.04)
     runs-on: ubuntu-24.04
@@ -178,39 +176,15 @@ jobs:
         with:
           persist-credentials: false
 
-      # actions/setup-go v7.1.0
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
-        with:
-          go-version-file: go.mod
-          cache: true
-
-      - name: The restriction is on
-        run: test "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1
-
-      - name: Test binaries only root can change
-        run: |
-          stat -c '%U %a %n' /opt
-          go test -c -o "$RUNNER_TEMP/netjail.test" ./netjail
-          # A folder of its own at the root, so every folder on the way is
-          # root's and closed to others. Under /opt the advice found one that
-          # was not (run 43307108081); the stat of /opt above shows which.
-          sudo install -d -o root -g root -m 755 /agentbus-ci
-          sudo install -o root -g root -m 755 "$RUNNER_TEMP/netjail.test" /agentbus-ci/
-          stat -c '%U %a %n' / /agentbus-ci /agentbus-ci/netjail.test
-
-      - name: Without the profile, the advice names it
-        run: |
-          out=$(cd netjail && /agentbus-ci/netjail.test -test.run 'TestStartRefusesWithWhy' -test.v 2>&1 || true)
-          printf '%s\n' "$out"
-          printf '%s\n' "$out" | grep -F 'sudo sh -s apparmor /agentbus-ci/netjail.test'
-
       - name: install.sh refuses a path others can change
         run: |
-          if sudo sh install.sh apparmor "$RUNNER_TEMP/netjail.test"; then exit 1; fi
+          install -m 755 /bin/true "$RUNNER_TEMP/agentbus"
+          if sudo sh install.sh apparmor "$RUNNER_TEMP/agentbus"; then exit 1; fi
 
-      - name: netjail with the profile
-        env:
-          AGENTBUS_TEST_WALL: required
+      - name: install.sh writes the profile for a path only root can change
         run: |
-          sudo sh install.sh apparmor /agentbus-ci/netjail.test
-          cd netjail && /agentbus-ci/netjail.test -test.v -test.count=1
+          # A folder of its own at the root, so every folder on the way is
+          # root's and closed to others.
+          sudo install -d -o root -g root -m 755 /agentbus-ci
+          sudo install -o root -g root -m 755 /bin/true /agentbus-ci/agentbus
+          sudo sh install.sh apparmor /agentbus-ci/agentbus

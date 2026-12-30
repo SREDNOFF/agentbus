@@ -88,10 +88,9 @@ var clockAllowed = map[string]int{
 	"wall/wall.go":              1,
 	"cmd/agentbus/keymodels.go": 1,
 	"cmd/agentbus/login.go":     3, // the login's client and poll; how long a stopped join waits to withdraw its request (real)
-	// Server header and read limits: Go's server owns the timer (real, for good), and netjail's dial.
+	// Server header and read limits: Go's server owns the timer (real, for good).
 	"cmd/abgateway/main.go":    1,
 	"cmd/agentbus/opensock.go": 5, // the socket server's limits; its probe and client
-	"netjail/netjail.go":       5,
 	// The command: settle waits (guess), count at stop (real), service paces, the test-clock skew.
 	"cmd/agentbus/main.go":    13,
 	"cmd/agentbus/builtin.go": 4,

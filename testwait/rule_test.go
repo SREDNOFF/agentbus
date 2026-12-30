@@ -51,10 +51,6 @@ var wallAllowed = map[string]int{
 	// A ratio of two timings of the same text, best of three each: a slow
 	// machine slows both.
 	"redact/match_integration_test.go": 2,
-	// Limits on ways out that must be closed: running out of time is the
-	// "no" the test wants, and slowness cannot make it a "yes". The ways
-	// that must be open have no limit.
-	"netjail/netjail_linux_test.go": 3,
 	// Another builder's area (harness/), left as it was.
 	"harness/opencode_integration_test.go": 1,
 }
