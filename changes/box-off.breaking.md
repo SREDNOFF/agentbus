@@ -12,3 +12,6 @@
   runs. A key or a package that names `box` still loads. That line matches
   nothing, and `except: ["box"]` skips nothing. A new line that names it is saved
   with a warning. Nothing else a key allows or forbids changes.
+- **If you go back to 0.7.8, look at your agents' box.** An agent you made or
+  changed on 0.7.9 has no box setting, and 0.7.8 runs it in the box. Set
+  `"box": "none"` on it there to run it as before.
