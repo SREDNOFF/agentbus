@@ -76,8 +76,8 @@ and git drops tag-message lines that start with `#`, which Markdown headings nee
 ## Dry run
 
 Actions → Release → Run workflow, on any branch. `build` makes a snapshot named after the last
-tag, published or not, with the cockpit's `main` and the registry's `main`, checks the registry's packages as a
-release does, and gathers what a release would publish. The files are kept as the
+tag, published or not, with the cockpit's `main` and the registry's `main`, or the branch both have that
+you name in `with` (such as `next/080`). It checks the registry's packages as a release does, and gathers what a release would publish. The files are kept as the
 run's `release` artifact for 7 days. Nothing is published and no secret is read.
 
 ## One-time setup: the Homebrew tap token
