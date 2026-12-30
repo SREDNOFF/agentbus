@@ -164,8 +164,9 @@ install_tools() {
   return 0
 }
 
-# apparmor_profile prints the profile for the binary at $1: the profile in
-# packaging/apparmor/agentbus, with its path.
+# apparmor_profile prints the profile for the binary at $1: the rules of the
+# profile releases up to 0.7.8 carried as packaging/apparmor/agentbus, with
+# its path.
 apparmor_profile() {
   cat <<PROFILE
 # AppArmor profile for agentbus, written by its install.sh: lets it make

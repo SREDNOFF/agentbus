@@ -97,16 +97,11 @@ jobs:
       # tools/launch-check.sh on this checkout's own build: install.sh, up, a
       # first Direct session whose turn writes in the project, a review of it,
       # and a Copy workspace refused (Copy is retired, 0.7.7), through the
-      # public API, with a fake claude. It installs in a scratch folder, whose path can have no
-      # profile, so a shell only root can change gets the profile, and what
-      # it starts keeps it (packaging/apparmor/agentbus).
+      # public API, with a fake claude. It needs no AppArmor profile since
+      # 0.8: nothing makes a user namespace.
       - name: The launch check, on this checkout
         if: ${{ !cancelled() }}
-        run: |
-          sudo install -d -o root -g root -m 755 /agentbus-ci
-          sudo install -o root -g root -m 755 /bin/sh /agentbus-ci/sh
-          sudo sh install.sh apparmor /agentbus-ci/sh
-          /agentbus-ci/sh -c 'make launch-check'
+        run: make launch-check
 
   test:
     name: CI (ubuntu-latest)
