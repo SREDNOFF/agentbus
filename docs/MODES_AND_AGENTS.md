@@ -326,7 +326,8 @@ A turn on a subscription uses the tool's own login on the machine that runs it: 
 `claude auth login` or `codex login` there once, or run `agy` and log in. The tool's calls still
 go through AgentBus, so every call is recorded. The Machines page shows each tool's login on each
 machine: Logged in, Not logged in, or Unknown. A turn on a machine where the tool is not logged in
-ends with a sentence that says how to log in. The rest of your setup comes along, since the turn
+ends with a sentence that says how to log in. So does a turn whose login stops working while it
+runs: it names the tool, the machine and the command to log in with, then what the tool said. The rest of your setup comes along, since the turn
 runs in your real home: `CLAUDE.md`, hooks, plugins, skills, and logins such as `gh`, `aws`,
 `ssh` and `gitconfig`.
 
@@ -366,8 +367,8 @@ in a settings file. A machine reports a new sign-in within about a minute: a tur
 may still end so, so send it again. The agent's home never holds anything of your login,
 so signing it in never touches yours. A link to a login in its home is removed.
 
-If the tool later reads that login signed out, the agent's turn ends and says where to copy the
-login line. A login stays on the machine where it was signed in. A turn that names no machine can go
+If the tool later reads that login signed out, or it stops working while a turn runs, the turn
+ends and says where to copy the login line, then what the tool said. A login stays on the machine where it was signed in. A turn that names no machine can go
 to a machine where the home is not signed in, and then ends naming that machine: sign the home
 in there too, or name the machine. `home` cannot be changed later: to use your own login, create
 another agent with `home: person` and start a new session with it.
