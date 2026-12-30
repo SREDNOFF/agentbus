@@ -148,7 +148,7 @@ func TestATurnReplacesASecretAsItsAgentsKey(t *testing.T) {
 	t.Parallel()
 	e := newJobsEnv(t)
 	withAgents(t, e)
-	ag := saveAgent(t, e, "POST", "/api/v0/agents", packagestest.Agent(`{"name":"Worker","harness":"claude","access":"subscription","mode":"direct","box":"none"}`))
+	ag := saveAgent(t, e, "POST", "/api/v0/agents", packagestest.Agent(`{"name":"Worker","harness":"claude","access":"subscription","mode":"direct"}`))
 	asks := makeKeyAs(t, e, token, "asks")
 	sid := e.newSession(t, t.TempDir(), false)
 	j := turnJob(t, e, startTurnAs(t, e, asks.Key, sid, ag.ID))

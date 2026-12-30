@@ -106,7 +106,7 @@ func TestRefusalNamesAToolTheAgentHas(t *testing.T) {
 		"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1", "HTTPS_PROXY=http://127.0.0.1:1", "HTTP_PROXY=http://127.0.0.1:1", "NO_PROXY=127.0.0.1,localhost")
 	x.addRunner("far", folder)
 	fs := x.folders()
-	code, raw := x.post("/api/v0/agents", packagestest.Fields(map[string]any{"home": "person", "mode": "direct", "box": "none",
+	code, raw := x.post("/api/v0/agents", packagestest.Fields(map[string]any{"home": "person", "mode": "direct",
 		"name": "Runner", "harness": "claude", "access": "subscription"}))
 	var ag struct{ ID string }
 	if code/100 != 2 || json.Unmarshal(raw, &ag) != nil {

@@ -143,7 +143,7 @@ func TestXProcFileToolOutsideTheFolder(t *testing.T) {
 			}))
 			t.Cleanup(vendor.Close)
 			x := startServerEnv(t, []string{"AGENTBUS_TEST_UPSTREAM=" + vendor.URL, "AGENTBUS_TEST_CHATGPT_UPSTREAM=" + vendor.URL, "AGENTBUS_TEST_OPENROUTER_UPSTREAM=" + vendor.URL}, c.harness)
-			agent := map[string]any{"home": "person", "mode": "direct", "box": "none", "name": "Writer", "harness": c.harness, "access": c.access}
+			agent := map[string]any{"home": "person", "mode": "direct", "name": "Writer", "harness": c.harness, "access": c.access}
 			if c.access == "openrouter" {
 				agent["model"], agent["key_env"] = "z-ai/glm-5.3-flash", "AB_TEST_OR_KEY"
 				x.setModelKey("openrouter", testORKey)
@@ -202,7 +202,7 @@ func TestAgyFileToolOutsideTheFolder(t *testing.T) {
 	if code, _ := putSecret(t, ns.server, ns.tok, "model/gemini", "AIzaFakeSettingsKey000011112222333344"); code != 200 {
 		t.Fatalf("set the key: %d", code)
 	}
-	code, ag := sendAPI(t, ns.server, ns.tok, "POST", "/api/v0/agents", packagestest.Fields(map[string]any{"home": "person", "mode": "direct", "box": "none", "name": "agy on its key", "harness": "agy", "access": "api"}))
+	code, ag := sendAPI(t, ns.server, ns.tok, "POST", "/api/v0/agents", packagestest.Fields(map[string]any{"home": "person", "mode": "direct", "name": "agy on its key", "harness": "agy", "access": "api"}))
 	if code != http.StatusCreated {
 		t.Fatalf("create: %d %v", code, ag)
 	}
@@ -268,7 +268,7 @@ func TestXProcFileCallIsRecordedWhateverTheWay(t *testing.T) {
 			x.setAgentEnv("ABTEST_FAKE_CALL=1")
 			x.addRunnerVia(between.URL, "far", folder)
 			fs := x.folders()
-			code, raw := x.post("/api/v0/agents", packagestest.Fields(map[string]any{"home": "person", "mode": "direct", "box": "none", "name": "Writer",
+			code, raw := x.post("/api/v0/agents", packagestest.Fields(map[string]any{"home": "person", "mode": "direct", "name": "Writer",
 				"harness": "claude", "access": "openrouter", "model": "claude-x", "key_env": "AB_TEST_OR_KEY"}))
 			var ag struct{ ID string }
 			if code/100 != 2 || json.Unmarshal(raw, &ag) != nil {

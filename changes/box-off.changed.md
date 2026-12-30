@@ -1,8 +1,6 @@
 - **A machine needs no srt, Node.js or AppArmor profile** to take a turn. No
   turn waits for the box or is refused for it. `install.sh` offers the profile
   only with a release before 0.7.9, and `agentbus up` no longer asks for it.
-- **`box` in a request is not used.** `none`, `asker` and an empty value are
-  taken until 1.0, with a warning in the reply. Every agent reads `box: none`.
 - **The tool's own sandbox and permission checks are off for agents saved before
   0.7.8 too,** also with `home: person`. They stay on in a folder that holds
   AgentBus's own data, and for Claude Code where the runner runs as root.

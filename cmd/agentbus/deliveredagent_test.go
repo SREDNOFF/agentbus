@@ -174,8 +174,7 @@ func TestAResultInAScratchRunsAsItsAgentIs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	none := policy.BoxNone
-	unboxed, err := saved.Create(agents.Fields{Name: "Open", Harness: "claude", Access: agents.Subscription, Mode: settings.ModeDirect, Box: &none})
+	unboxed, err := saved.Create(agents.Fields{Name: "Open", Harness: "claude", Access: agents.Subscription, Mode: settings.ModeDirect})
 	if err != nil {
 		t.Fatal(err)
 	}

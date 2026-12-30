@@ -175,11 +175,11 @@ on a machine that holds none of your keys.
 **The box is not used since 0.7.9.** It was a wall AgentBus built round a turn.
 
 - **An agent saved with it** keeps its id, key, sessions and home, and runs
-  without it. `GET /api/v0/agents` says `box: none` for every agent.
+  without it.
 - **A scratch that ran everything in the box** goes on with its files, for any
   agent.
-- **`box` in a request** (`none`, `asker` or `""`) is taken until 1.0 and not
-  used. The reply warns. Another word is refused.
+- **An agent has no `box` any more.** A request that sends it is refused, as one
+  with any unknown field is, and no reply has it.
 - **A key that does not allow running without the box** stops no agent. That is a
   key that forbids `box`, or `permissions` without `except: ["box"]`, or whose
   allow list does not name it. The line is kept, and a key made below such a key

@@ -31,7 +31,7 @@ func claudeAgent(t *testing.T, x *xproc, name string) string {
 }
 
 // agentOf saves body as an agent, in the person's home unless body says, and
-// answers its id. It has no box, as every agent.
+// answers its id.
 func agentOf(t *testing.T, x *xproc, body map[string]any) string {
 	t.Helper()
 	body["mode"] = "direct"
@@ -39,8 +39,8 @@ func agentOf(t *testing.T, x *xproc, body map[string]any) string {
 		body["home"] = "person"
 	}
 	code, raw := x.post("/api/v0/agents", packagestest.Fields(body))
-	var a struct{ ID, Box string }
-	if code != 201 || json.Unmarshal(raw, &a) != nil || a.ID == "" || a.Box != "none" {
+	var a struct{ ID string }
+	if code != 201 || json.Unmarshal(raw, &a) != nil || a.ID == "" {
 		t.Fatalf("save agent %v: %d %s", body, code, raw)
 	}
 	return a.ID
@@ -61,7 +61,7 @@ func wallLevelOf(t *testing.T, x *xproc, session, turn string) string {
 // What an upgrade from 0.7.8 finds, with control and a runner a process each: an
 // agent stored with the box, whose home is its own, and its scratch, marked as one
 // that only boxed turns run in. The agent keeps its id, its key and its home, and
-// answers box: none. Its session's next turn runs with no wall, in the scratch with
+// answers with no box. Its session's next turn runs with no wall, in the scratch with
 // its file, and goes on from the turn before.
 func TestXProcABoxedAgentAndItsScratchGoOn(t *testing.T) {
 	t.Parallel()
@@ -105,8 +105,8 @@ func TestXProcABoxedAgentAndItsScratchGoOn(t *testing.T) {
 		}
 	})
 
-	var a struct{ ID, Box, Home string }
-	if code, raw := x.get("/api/v0/agents/" + agent); code != 200 || json.Unmarshal(raw, &a) != nil || a.ID != agent || a.Box != "none" || a.Home != "agent" || agentKeyOf(t, x, agent) != key {
+	var a struct{ ID, Home string }
+	if code, raw := x.get("/api/v0/agents/" + agent); code != 200 || json.Unmarshal(raw, &a) != nil || a.ID != agent || strings.Contains(string(raw), `"box"`) || a.Home != "agent" || agentKeyOf(t, x, agent) != key {
 		t.Fatalf("the agent after the upgrade: %d %s", code, raw)
 	}
 	after := turn(startAs(t, x, x.tok, own.Session, agent, "second"))
@@ -149,13 +149,13 @@ func TestXProcANewAgentRunsWithoutTheBox(t *testing.T) {
 	}
 	runs(claudeAgent(t, x, "By hand"), "make one")
 	status, raw := readOut(t, out)
-	var made, packed struct{ ID, Box string }
-	if status != "201" || json.Unmarshal(raw, &made) != nil || made.Box != "none" || strings.Contains(string(raw), "box:") {
+	var made, packed struct{ ID string }
+	if status != "201" || json.Unmarshal(raw, &made) != nil || strings.Contains(string(raw), "box") {
 		t.Fatalf("made by a turn: %s %s", status, raw)
 	}
 	runs(made.ID, "hi")
 	code, raw := x.post("/api/v0/agents", map[string]any{"name": "Packed", "from": map[string]any{"package": "claude"}, "home": "person"})
-	if code != 201 || json.Unmarshal(raw, &packed) != nil || packed.Box != "none" {
+	if code != 201 || json.Unmarshal(raw, &packed) != nil || strings.Contains(string(raw), "box") {
 		t.Fatalf("from a package: %d %s", code, raw)
 	}
 	runs(packed.ID, "hi")
