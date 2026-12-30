@@ -772,6 +772,9 @@ func (r *Runner) loop(ctx context.Context, lane queue.Lane, do func(queue.Job, q
 		if failed {
 			wait = 0
 		}
+		// A refused take is read for control's reason: control says in words why
+		// it hands out no work, as it does for a runner of another protocol, and
+		// that line is the one the person needs.
 		var no refusal
 		status, err := callErr(ctx, r.client(), r.cfg.Queue+"/api/v0/runner/take", r.token,
 			jobs.TakeRequest{WaitMS: wait, Protocol: jobs.ProtocolVersion, Lane: lane}, &t, &no)
@@ -785,7 +788,7 @@ func (r *Runner) loop(ctx context.Context, lane queue.Lane, do func(queue.Job, q
 			older := err == nil && status/100 != 2 && r.olderControl(ctx, status, "", no.Error) != nil
 			wait, grew := r.down.failed(clock.Now())
 			if grew && !older {
-				r.cfg.Logf("%s", retryLine(r.cfg.Queue, "a take", status, wait))
+				r.cfg.Logf("%s", retryLine(r.cfg.Queue, "a take", status, wait, refusalLine(no.Error)))
 			}
 			sleep(takeCtx, wait)
 			continue
@@ -1964,7 +1967,7 @@ func (r *Runner) waitDown(ctx context.Context, status int) bool {
 	}
 	wait, grew := r.down.failed(clock.Now())
 	if grew {
-		r.cfg.Logf("%s", retryLine(r.cfg.Queue, "a heartbeat", status, wait))
+		r.cfg.Logf("%s", retryLine(r.cfg.Queue, "a heartbeat", status, wait, ""))
 	}
 	return r.pause(ctx, wait)
 }
