@@ -25,13 +25,23 @@ The basic direction. Not a dated plan. Each issue sits in a milestone, so you ca
   machine that has what it needs.
 - **0.7.9, the box goes:** no agent runs in it any more. What limits an agent is the machine it
   runs on, and what its key may do.
-- **0.7.10, knowledge:** any agent can search a folder of markdown notes and add to it, by your rules.
+- **0.7.10, attach a machine:** one command attaches any machine to a control on another
+  network, and it stays attached.
 
 ## Then
 
-- **0.8, connections:** other services your agents work with, their credentials kept by AgentBus, never by an agent.
-- **0.9, hosted control:** one shared place to run and watch agents, while the work runs on your own machines.
-- **1.0, teams:** more than one person, each with their own agents, sharing the ones they choose.
+- **0.8, control on its own server:** it has its own domain, you sign in from any browser, and
+  agents run only on the machines you attach.
+- **0.9, a team on one control:** each person's machines and tool logins stay their own, with
+  cost per person and a spend limit on a key.
+- **1.0, one build, three ways to run it:** on one PC, hosted by us for a team, or in your own
+  cloud.
+
+Your own assistant can do each of these with a key, the guide and the API.
+
+## Later
+
+Searching a folder of markdown notes, events from other services, and a ready-made runner image.
 
 ## Where help is welcome
 
