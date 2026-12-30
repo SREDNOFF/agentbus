@@ -242,16 +242,6 @@ type Config struct {
 	// allow-list (wall.Spec.Writable), so no list of the person's folders is
 	// read: they are refused because they are on no list, wherever they are.
 	WallFolders func() (own, data []string)
-	// WallWritable is the allow-list of the wall w would be (wall.Spec.Writable),
-	// read once when a walled turn's wall is built: the turn's hint names it
-	// (wallhint.go). Nil, or an error, leaves the turn with no hint.
-	WallWritable func(w Wall) ([]string, error)
-	// WallRefused reads the writes the wall in dir (Wall.Dir) refused: once
-	// the turn's command has ended, for the record, and while it runs, for
-	// the turn's hint (wallhint.go). Each once, a name with a random part
-	// counted once, and whether the wall marked them incomplete, so some may
-	// be missing (wall.Refusals). Nil reads none.
-	WallRefused func(dir string) (refused []WallRefusal, incomplete bool)
 	// WallFiles is the folder each Copy turn's wall files (the launcher and
 	// its settings) are made in: in the data folder, which WallFolders names, so
 	// no turn's processes write another turn's wall before it starts (found
@@ -304,11 +294,10 @@ type Config struct {
 
 // Engine starts and stops turns. It is safe for concurrent use.
 type Engine struct {
-	cfg       Config
-	runs      runs
-	replaced  replacements // the running turns' replaced tools, for the gateway (slots.go)
-	wallHints wallHints    // the live walled turns' hints, for their runner (wallhint.go)
-	models    seenModels   // what each harness's own models cache held (models.go)
+	cfg      Config
+	runs     runs
+	replaced replacements // the running turns' replaced tools, for the gateway (slots.go)
+	models   seenModels   // what each harness's own models cache held (models.go)
 	// agentHomes gives each agent's home one owner while it is made
 	// (agenthome.go).
 	agentHomes agentHomeLocks
@@ -370,9 +359,6 @@ func New(cfg Config) (*Engine, error) {
 		} else {
 			e.ClearIdleTemps(nil)
 		}
-	}
-	if err := e.recordLeft(cfg.Now()); err != nil {
-		return nil, err
 	}
 	if _, err := cfg.Store.CloseStaleHolds(cfg.Now().UTC(), newEventID); err != nil {
 		return nil, err
@@ -1159,7 +1145,6 @@ func (e *Engine) start(t turn) (*Turn, error) {
 	defer func() {
 		if !started {
 			e.replaced.clear(t.session, t.id)
-			e.wallHints.clear(t.session, t.id)
 			e.runs.release(nil, t.session)
 		}
 	}()
@@ -1479,7 +1464,6 @@ func (e *Engine) start(t turn) (*Turn, error) {
 	// Seatbelt profile cannot hold a second (macOS), and a nested bwrap
 	// weakens the outer one (Linux).
 	var walled *Wall
-	var expected []harness.ExpectedPath
 	if t.walled {
 		if e.cfg.Wall == nil {
 			e.cfg.Logf("run.refused agent=%s reason=no_wall", t.harness)
@@ -1549,10 +1533,6 @@ func (e *Engine) start(t turn) (*Turn, error) {
 		if agentHome != "" {
 			keep = append(keep, agentHome)
 		}
-		// The writes a wall refuses every harness on purpose, as this turn's
-		// home and the runner's name their folders: the record labels them
-		// (recordRefused). The wall reads none of it.
-		expected = harness.Expected(cmd.Env, hostEnv)
 		// Each agent CLI's state in the person's home, but for the turn's
 		// own harness when it keeps its config in the agent's home: the
 		// person's config folder then gets no write from the turn.
@@ -1697,16 +1677,6 @@ func (e *Engine) start(t turn) (*Turn, error) {
 			// Its words are fixed (package wall), never Go's own.
 			e.cfg.Logf("run.refused agent=%s reason=wall", t.harness)
 			return nil, refuse(http.StatusServiceUnavailable, noWall+": "+err.Error())
-		}
-		// What the turn may use instead of what its wall refuses, from the
-		// list that wall enforces and the wall's own report of what it
-		// refused, for its runner to give it once its agent read a refusal
-		// (wallhint.go). Read before WallEnv, which gives TMPDIR to the
-		// wall's own Node.js and holds the turn's for its command.
-		if e.cfg.WallWritable != nil {
-			if list, err := e.cfg.WallWritable(*walled); err == nil {
-				e.wallHints.set(t.session, t.id, newWallHint(list, envValue(cmd.Env, "TMPDIR"), t.id, walled.Dir, expectedMatch(expected)))
-			}
 		}
 		if e.cfg.WallEnv != nil {
 			cmd.Env = e.cfg.WallEnv(cmd.Env)
@@ -1919,7 +1889,6 @@ func (e *Engine) start(t turn) (*Turn, error) {
 		killsAfter, killsKnownAfter := e.cfg.MemoryKills()
 		closeStdin()
 		e.replaced.clear(t.session, t.id)
-		e.wallHints.clear(t.session, t.id)
 		// From here a stop is refused: the child has exited. stopped says a
 		// stop came before that.
 		stopped, lingered := lt.exit()
@@ -2039,11 +2008,6 @@ func (e *Engine) start(t turn) (*Turn, error) {
 				b = b[len(b)-NoModelOutput:]
 			}
 			output, outputBytes = redact.CutStart(strings.ToValidUTF8(string(b), ""), cut), wrote.n.Load()
-		}
-		// The writes its wall refused, before its end, so the record has
-		// them with the turn.
-		if walled != nil {
-			e.recordRefused(t, walled.Dir, ended, expected)
 		}
 		if _, _, err := e.cfg.Store.Append(event.Event{ID: newEventID(), Kind: event.RunEnded,
 			Time: ended.UTC(), Session: t.session, Turn: t.id, Hold: holdID, ExitCode: &code, ResumeID: resumeOf(ids.ID(), stateGoes || savesNone),
@@ -2225,19 +2189,6 @@ const sessionStateSuffix = ".state"
 // noStateFolder is why a walled turn did not start without its session's
 // state folder.
 const noStateFolder = "the session's own state folder could not be made, so the turn did not start"
-
-// WallRefusal is one write a turn's wall refused (wall.Refusal): recorded as
-// wall.refused. Count is how many refused writes it stands for (paths that
-// differ only in a random part of a name); 0 is one.
-type WallRefusal struct {
-	Path, Operation, Process string
-	Count                    int
-}
-
-// RefusalsKept is the most wall.refused a turn records that are not
-// expected (harness.Info.Expected); the last one's more says how many
-// refused writes were past them.
-const RefusalsKept = 20
 
 // WallCopy is the level of every walled turn's wall. WallDirect is the level a
 // turn with no wall records.
@@ -2881,197 +2832,3 @@ func (f toolsFolder) write(files map[string][]byte) error {
 	}
 	return nil
 }
-
-// recordRefused records what turn t was refused, once its command ended: the
-// writes the wall in dir refused (Config.WallRefused) and the calls whose
-// results hold the system's refusal words (recordRefusals).
-func (e *Engine) recordRefused(t turn, dir string, at time.Time, expected []harness.ExpectedPath) {
-	var refused []WallRefusal
-	var incomplete bool
-	if e.cfg.WallRefused != nil {
-		refused, incomplete = e.cfg.WallRefused(dir)
-	}
-	_ = e.recordRefusals(t.session, t.id, refused, incomplete, at, expected) // logged there
-}
-
-// recordRefusals records the wall's report of a turn, and the turn's refused
-// calls (refusedCalls), as its wall.refused, all at once and once a turn. A
-// write that a harness lists as refused on purpose (expected) is marked, says
-// why, and is one event for its listed path however many writes it stands for
-// (count). That is of the CLI's own writes: one a refused call's result names
-// is the agent's, never expected. Expected ones are not counted toward
-// RefusalsKept, so a Claude turn's dozen on start leave room for what else it
-// hit. Of the rest at most RefusalsKept
-// are recorded, and the last event says how many refused writes were past
-// them (more). A write a refused call's result names carries that call, the
-// first that names it, and the first write of each call is kept before any
-// other, so one call's many writes leave room for the next call. A
-// write under the shared /tmp or the system's temp folder is told where its
-// turn's scratch files go instead.
-//
-// A refused call no recorded write names is one event of its own, so it is
-// named too: unconfirmed when nothing of the report is its. At most
-// RefusalsKept of those as well, and the last event says how many calls were
-// past them (more_calls). A report the wall marked incomplete marks the last
-// event incomplete, or is one event of its own that says only that
-// (incompleteText), so a refusal missed is never silent.
-func (e *Engine) recordRefusals(session, turn string, refused []WallRefusal, incomplete bool, at time.Time, expected []harness.ExpectedPath) error {
-	calls, recorded, err := e.refusedCalls(session, turn)
-	if err != nil {
-		e.cfg.Logf("run.refused_calls_unread session=%s turn=%s reason=store", session, turn)
-		if len(refused) == 0 && !incomplete {
-			return err
-		}
-	}
-	if recorded {
-		return nil
-	}
-	match := expectedMatch(expected)
-	const none = -1
-	onPurpose, call := make([]int, len(refused)), make([]int, len(refused)) // each write's, or none
-	keep, room := make([]bool, len(refused)), RefusalsKept
-	tied := make([]bool, len(calls)) // a refused write is the call's
-	for i, r := range refused {
-		c := slices.IndexFunc(calls, func(c turnCall) bool { return c.names(r.Path) })
-		if call[i], onPurpose[i] = c, none; c == none {
-			onPurpose[i] = match(r.Path)
-		} else if !tied[c] {
-			tied[c] = true
-			if room > 0 {
-				keep[i] = true
-				room--
-			}
-		}
-	}
-	var out []event.Event
-	byExpected := map[int]int{}
-	named := make([]bool, len(calls)) // an event names the call
-	more, moreCalls := 0, 0
-	for i, r := range refused {
-		n := max(r.Count, 1)
-		ref := &event.WallRefusal{Path: r.Path, Operation: r.Operation, Process: r.Process, Count: n}
-		if x := onPurpose[i]; x != none {
-			if j, ok := byExpected[x]; ok {
-				out[j].Refused.Count += n
-				continue
-			}
-			byExpected[x] = len(out)
-			ref.Expected = true
-			out = append(out, event.Event{Refused: ref, Text: expected[x].Why})
-			continue
-		}
-		if !keep[i] {
-			if room == 0 {
-				more += n
-				continue
-			}
-			room--
-		}
-		ev := event.Event{Refused: ref, Text: refusedText(r.Path)}
-		if c := call[i]; c != none {
-			ev = calls[c].on(ev, !named[c])
-			named[c] = true
-		}
-		out = append(out, ev)
-	}
-	room = RefusalsKept
-	for i, c := range calls {
-		if named[i] {
-			continue
-		}
-		if room == 0 {
-			moreCalls++
-			continue
-		}
-		room--
-		ev := event.Event{Refused: &event.WallRefusal{Unconfirmed: true}, Text: unconfirmedText}
-		if tied[i] {
-			ev = event.Event{Refused: &event.WallRefusal{}, Text: countedText}
-		}
-		out = append(out, c.on(ev, true))
-	}
-	if incomplete && len(out) == 0 {
-		out = append(out, event.Event{Refused: &event.WallRefusal{}, Text: incompleteText})
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	last := out[len(out)-1].Refused
-	last.More, last.MoreCalls, last.Incomplete = more, moreCalls, incomplete
-	for i := range out {
-		ev := &out[i]
-		if ev.Refused.Count == 1 {
-			ev.Refused.Count = 0
-		}
-		ev.ID, ev.Kind, ev.Time, ev.Session, ev.Turn = newEventID(), event.WallRefused, at.UTC(), session, turn
-	}
-	if _, err := e.cfg.Store.AppendOnceAll(out); err != nil {
-		e.cfg.Logf("run.refused_unrecorded session=%s turn=%s reason=store", session, turn)
-		return err
-	}
-	return nil
-}
-
-// expectedMatch says which of expected a refused write to p is, -1 for none.
-// The kernel names a real path (/private/tmp for /tmp), so each root is
-// matched as given and as its real path.
-func expectedMatch(expected []harness.ExpectedPath) func(p string) int {
-	roots := make([][]string, len(expected))
-	for i, x := range expected {
-		roots[i] = []string{x.Root}
-		if real, err := filepath.EvalSymlinks(x.Root); err == nil && real != x.Root {
-			roots[i] = append(roots[i], real)
-		}
-	}
-	return func(p string) int {
-		for i, x := range expected {
-			for _, root := range roots[i] {
-				if x.Match(root, p) {
-					return i
-				}
-			}
-		}
-		return -1
-	}
-}
-
-// incompleteText is the text of a turn's one wall.refused when its wall
-// recorded no refused write but could not say it saw them all.
-const incompleteText = "The wall could not read all of this turn's refused writes from the system log, so some may be missing."
-
-// refusedText says why the wall refused a write to p, in fixed words. A
-// write under the shared /tmp, or under macOS's own per-user temp folder
-// (confstr's DARWIN_USER_TEMP_DIR, /private/var/folders/<x>/<id>/T, which
-// macOS mktemp and xcrun use whatever TMPDIR says), is told where its
-// turn's scratch files go instead.
-func refusedText(p string) string {
-	if inSharedTmp(p) {
-		return "The wall refused a write to the shared /tmp, which is not writable: temporary files go in $TMPDIR, which is the turn's own."
-	}
-	if darwinUserTemp.MatchString(p) {
-		return "The wall refused a write to the system's temp folder, which is not writable: temporary files go in $TMPDIR, which is the turn's own. " +
-			"Give mktemp a template there: mktemp \"$TMPDIR/x.XXXXXX\"."
-	}
-	return "The wall refused a write outside the turn's own folders: it writes its working folder, $TMPDIR, its cache and each agent's own state, nothing else."
-}
-
-// inSharedTmp says p is the shared /tmp or below it, as given or as the
-// kernel names it.
-func inSharedTmp(p string) bool {
-	for _, tmp := range []string{"/tmp", "/private/tmp"} {
-		if p == tmp || strings.HasPrefix(p, tmp+"/") {
-			return true
-		}
-	}
-	return false
-}
-
-// sharedTemp says p is in a temp folder every process shares, the one
-// refusedText tells to use $TMPDIR instead: the shared /tmp or macOS's
-// per-user temp folder.
-func sharedTemp(p string) bool { return inSharedTmp(p) || darwinUserTemp.MatchString(p) }
-
-// darwinUserTemp matches a path in macOS's per-user temp folder, as the
-// kernel names it: /private/var/folders/<x>/<id>/T or below. /var is a link
-// to /private/var, so /var/folders is matched too.
-var darwinUserTemp = regexp.MustCompile(`^(/private)?/var/folders/[^/]+/[^/]+/T(/|$)`)

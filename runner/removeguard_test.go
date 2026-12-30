@@ -73,7 +73,6 @@ var engineAllowed = map[string]string{
 	"Start":           "a turn job starts its turn",
 	"Stop":            "a turn job stops its turn when control cancels it",
 	"Interrupt":       "a turn job interrupts its turn when control asks",
-	"WallNote":        "the words a turn's refused call is told",
 	"Models":          "the models the runner reports",
 	"ReadOwnModels":   "the models the runner reports",
 	"UserHome":        "a home job reads the machine user's home",

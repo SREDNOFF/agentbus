@@ -66,26 +66,8 @@ func TestWallPathGoesAheadOfUsrBin(t *testing.T) {
 	}
 }
 
-// A refused write under the shared /tmp or macOS's own per-user temp folder
-// names $TMPDIR; the system temp folder's says to give mktemp a template
-// there, as the scratch line does. Any other path says neither.
-func TestRefusedTextNamesTheTurnsTemp(t *testing.T) {
-	for _, p := range []string{"/tmp", "/private/tmp/x"} {
-		if got := refusedText(p); !strings.Contains(got, "$TMPDIR") || strings.Contains(got, "mktemp") {
-			t.Errorf("refusedText(%q) = %q", p, got)
-		}
-	}
-	for _, p := range []string{"/private/var/folders/k5/19hxtft57zlbppyvj3ftwgjw0000gn/T/xcrun_db-t3iJ3vXg",
-		"/var/folders/k5/abc/T/tmp.X1y2Z3", "/private/var/folders/k5/abc/T"} {
-		if got := refusedText(p); !strings.Contains(got, "$TMPDIR") || !strings.Contains(got, `mktemp "$TMPDIR/x.XXXXXX"`) {
-			t.Errorf("refusedText(%q) = %q, want $TMPDIR and the mktemp template", p, got)
-		}
-	}
-	for _, p := range []string{"/private/var/folders/k5/abc/C/mds/x", "/private/var/folders/k5/abc/Tx", "/Users/me/.zshrc"} {
-		if got := refusedText(p); strings.Contains(got, "mktemp") || strings.Contains(got, "shared /tmp") {
-			t.Errorf("refusedText(%q) = %q, want the plain text", p, got)
-		}
-	}
+// The scratch line names $TMPDIR and a mktemp template there.
+func TestScratchLineNamesTheTurnsTemp(t *testing.T) {
 	if !strings.Contains(WallScratchLine, "$TMPDIR") || !strings.Contains(WallScratchLine, `mktemp "$TMPDIR/x.XXXXXX"`) {
 		t.Errorf("the scratch line %q names no mktemp template under $TMPDIR", WallScratchLine)
 	}
