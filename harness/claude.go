@@ -594,7 +594,7 @@ var claudeSubagentTools = []string{"Task", "Agent", "Workflow"}
 var claudeReplacements = []Replacement{
 	{Tool: "Task", By: "ask_agent", Why: claudeAgentsWhy},
 	{Tool: "Agent", By: "ask_agent", Why: claudeAgentsWhy},
-	{Tool: "ListAgents", By: "call_api", Why: "AgentBus agents replace Claude Code's own: list them with call_api GET /api/v0/agents."},
+	{Tool: "ListAgents", By: "call_api", Why: "List AgentBus's agents with " + claudeOurTools + "call_api: GET /api/v0/agents."},
 	{Tool: "SendMessage", By: "ask_agent", Why: claudeAgentsWhy},
 	{Tool: "Bash", Field: "run_in_background", Value: "true", By: "run_command", Why: claudeBackgroundWhy},
 	{Tool: "Monitor", By: "run_command", Why: claudeBackgroundWhy},
@@ -603,8 +603,13 @@ var claudeReplacements = []Replacement{
 }
 
 const (
-	claudeAgentsWhy     = "AgentBus agents replace Claude Code's own: ask one with ask_agent."
-	claudeBackgroundWhy = "Long commands go to run_command; end your turn and the result comes back. Nothing runs in the background."
+	// claudeOurTools is what Claude Code puts before the name of a tool of ours
+	// in its tool list (2.1.358, seen 2026-12-30;
+	// TestRefusalNamesAToolTheAgentHas).
+	claudeOurTools = "mcp__" + ToolServer + "__"
+
+	claudeAgentsWhy     = "Ask an AgentBus agent with " + claudeOurTools + "ask_agent."
+	claudeBackgroundWhy = "Run the command with " + claudeOurTools + "run_command, then end your turn: its result comes back."
 )
 
 // claudeMCPConfig is the --mcp-config value of a turn with the tool server at
