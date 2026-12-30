@@ -111,42 +111,7 @@ func (claude) Info() Info {
 			Stores:   map[string]string{"CLAUDE_SECURESTORAGE_CONFIG_DIR": ".claude", "ANTHROPIC_CONFIG_DIR": ".config/anthropic"},
 			Settings: claudeHomeSettings,
 			Files:    []string{".claude/.credentials.json"}},
-		// What claude 2.1.333 writes in the real home on a turn, measured with
-		// every other home write refused (2026-12-07, srt 0.0.83, macOS 13):
-		// it finished its turn with these. Left refused on purpose, and it
-		// works without them: session-env and shell-snapshots (files there
-		// run ahead of its Bash commands), plugins (code), settings.json,
-		// ~/.claude.json and its .lock and .tmp siblings (its MCP servers),
-		// debug (srt's own convenience, refused by the wall), and projects:
-		// its transcripts, which a `claude --resume` outside the wall
-		// trusts, so a walled turn must not write them (2026-12-07); own
-		// replay continues a session without them; and cache, where
-		// org-memory-discovery.json helps choose which memory loads (found
-		// in review 2026-12-07, t_f660b85a280efe97; it finished turns in
-		// Direct, Copy and Sandbox without it, t_b77523122808e27c).
-		// CLAUDE_CONFIG_DIR moves the first folder; no variable was seen to
-		// move the other two.
-		State: []StateDir{
-			{Env: "CLAUDE_CONFIG_DIR", Default: ".claude", Paths: []string{"sessions", "todos"}},
-			{Default: ".local/state", Paths: []string{"claude"}},
-			{Default: "Library/Caches", Paths: []string{"claude-cli-nodejs"}},
-		},
-		// The writes above that the wall refuses on purpose, as the record
-		// labels them (Expected), with what the record showed it writes
-		// besides on 2.1.333 and 2.1.341 (2026-12-08 to 12-11, about 3,000
-		// wall.refused): skills (its sync of marketplaces), state, and its
-		// socket folder in the shared /tmp, cc-socks-<uid>.
-		Expected: []ExpectedDir{
-			{Env: "CLAUDE_CONFIG_DIR", Default: ".claude", Paths: []string{"plugins", "skills", "shell-snapshots", "session-env",
-				"projects", "cache", "state", "settings.json", "debug"},
-				Why: "Claude Code's own files, refused on purpose: code, config or transcripts a claude outside the wall trusts. It works without them."},
-			{Env: "CLAUDE_CONFIG_DIR", Paths: []string{".claude.json", ".claude.json.*"},
-				Why: "Claude Code's config, refused on purpose. It works without writing it."},
-			{Default: "/private/tmp", Paths: []string{"cc-socks-*"},
-				Why: "Claude Code's socket folder in the shared /tmp, refused on purpose. It works without it."},
-		},
-		ToolServer:      true,
-		NoSessionInWall: true,
+		ToolServer: true,
 		// "--dangerously-skip-permissions cannot be used with root/sudo
 		// privileges for security reasons": how -p --permission-mode
 		// bypassPermissions ends as root (2.1.353 on Linux, live, 2026-12-30).
@@ -175,8 +140,7 @@ func (claude) Info() Info {
 		// claude 2.1.333 (claude auth --help, 2026-12-03). On macOS it keeps
 		// its login in the Keychain item "Claude Code-credentials" (one item
 		// per CLAUDE_CONFIG_DIR besides, so an own-login turn sets none of
-		// ours); on Linux in .credentials.json (LoginFiles). Slice 3 of
-		// 0.6.11, 2026-12-02: a walled turn in the real home reached it.
+		// ours); on Linux in .credentials.json.
 		LoginCommand: "claude auth login",
 		Keychain:     []string{"Claude Code-credentials"},
 		// Its sign-in ran out: "OAuth access token has expired.
@@ -413,18 +377,6 @@ func (claude) Args(t Turn) []string {
 	if t.LimitsOff() {
 		a = append(a, "--permission-mode", "bypassPermissions")
 	}
-	// In the wall it saves no session: its projects folder is refused there
-	// (Info.Expected), and without this flag it drops the summary of a long
-	// conversation when that folder can't be made ("compact_error: EPERM ...
-	// mkdir .../projects/..."). The conversation then grows until the model
-	// refuses it (#877). Measured on 2.1.358, 2026-12-29, with writes to that
-	// folder refused: 3 of 3 summaries dropped without the flag, 3 of 3 taken
-	// with it. In an agent's own home, where the folder could be written, it
-	// saves none either, so no turn in the wall records a resume id
-	// (Info.NoSessionInWall).
-	if t.InWall {
-		a = append(a, "--no-session-persistence")
-	}
 	// The hint goes at the end of Claude Code's system prompt. Own replay
 	// keeps each request's system prompt as the agent sent it, and the
 	// text is the same on every turn of the session, so the main thread
@@ -442,8 +394,8 @@ func (claude) Args(t Turn) []string {
 	// without asking; one Edit rule covers every built-in tool that
 	// edits files. Without it a -p turn cannot edit at all: nobody
 	// is there to approve.
-	// With its limits off and no wall it needs none.
-	if t.InWall || !t.LimitsOff() {
+	// With its limits off it needs none.
+	if !t.LimitsOff() {
 		allowed = append(allowed, editRules(t.Writes.Edit)...)
 	}
 	// The whole Bash tool: nobody is there to approve a command, and no rule
@@ -714,27 +666,6 @@ func claudeHomeSettings(pins map[string]string) []string {
 // claudeNoProxy exempts the loopback gateway from any proxy a settings.json sets
 // (localhost and both IPv4 and IPv6 loopback).
 const claudeNoProxy = "localhost,127.0.0.1,::1"
-
-// LoginFiles is Claude Code's own login file: $CLAUDE_CONFIG_DIR/.credentials.json,
-// or $HOME/.claude/.credentials.json. On Linux it is the login; on macOS the
-// login is in the Keychain (Info.Keychain) and a file there is stale (slice 3,
-// 2026-12-02: hiding it changed nothing).
-func (claude) LoginFiles(env []string) []string {
-	var files []string
-	add := func(dir string) {
-		if dir == "" {
-			return
-		}
-		if f := filepath.Join(dir, ".credentials.json"); !slices.Contains(files, f) {
-			files = append(files, f)
-		}
-	}
-	add(envValue(env, "CLAUDE_CONFIG_DIR"))
-	if h := envValue(env, "HOME"); h != "" {
-		add(filepath.Join(h, ".claude"))
-	}
-	return files
-}
 
 // CombineSettings folds the turn's --settings arguments into one. A Copy turn
 // carries two — the gateway env block from Wire and the sandbox-off block from

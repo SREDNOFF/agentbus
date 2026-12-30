@@ -85,13 +85,13 @@ type Info struct {
 	// environment and home. Its turn's result is its exit code and the end of
 	// its output (stdout and stderr together), and its only access is None.
 	NoModel bool
-	// OwnSandbox: outside AgentBus's wall it runs every command of a turn in
+	// OwnSandbox: it runs every command of a turn in
 	// a sandbox of its own (codex's --sandbox, read-only or workspace-write),
 	// so a command AgentBus runs for the turn would get more than the turn.
 	// With its limits off (Turn.LimitsOff) that sandbox is off.
 	OwnSandbox bool
 	// LimitsOnAsRoot: run as root it refuses to start with its permission checks
-	// off, so a turn with no wall there keeps them (run's limitsFor).
+	// off, so a turn there keeps them (run's limitsFor).
 	LimitsOnAsRoot bool
 	// StatusArgs is its own sign-in status command: exit 0 signed in, 1
 	// not, unless ReadStatus reads its answer. Its output can name the
@@ -131,31 +131,6 @@ type Info struct {
 	// settings, memory, plugins and transcripts there only, whatever the
 	// runner's own environment says.
 	ConfigEnv, ConfigDir string
-	// State are the paths the harness writes as it runs: its state, never
-	// its config, and never a folder whose files run later outside a wall
-	// (hooks, plugins, a program it puts on PATH). Each is in a folder of
-	// the person's that a variable may move (StateDir), as the harness
-	// reads it. A turn's wall lets every turn write each
-	// harness's State, whatever its agent (a Claude turn may run codex
-	// exec), and nothing else of the person's (wall.Spec.State). A last
-	// part may hold "*" (Codex's logs_*.sqlite*); on Linux that part
-	// matches only regular files there when the turn starts. A pattern
-	// names files only: a turn may rename a name it matches, so it must
-	// match no folder a harness reads, and no Expected path of any harness
-	// (TestExpectedIsNotState; Codex's .tmp*, its plugins' staging folder,
-	// was one until 2026-12-16). Measured per version in the harness's
-	// file, with every other home write refused.
-	State []StateDir
-	// Expected are the paths of the person's the harness writes as it runs
-	// that a wall refuses on purpose (its config, code, or files a copy of
-	// it outside the wall trusts), and it works without them. Measured per
-	// version in the harness's file, with the State. Each folder is found as
-	// a StateDir's is; a Default that is an absolute path is that path. Why
-	// says in fixed words why it stays refused. Only the record reads it: a
-	// wall.refused that matches is marked expected and kept off the turn's
-	// count (run.recordRefused). The wall reads none of it, so a list that
-	// drifts gets a label wrong, never a write.
-	Expected []ExpectedDir
 	// WallHome says the harness runs with HOME at the session's own home in
 	// a wall, on any access: on the person's real home it rewrites what
 	// runs later outside the wall (agy's bin/agentapi), so no state list
@@ -187,10 +162,6 @@ type Info struct {
 	// folder, so an agent with a home of its own on access subscription
 	// keeps a login of its own there (HomeLogin, AgentLoginOf).
 	MachineLogin map[string]string
-	// NoSessionInWall says a turn in a wall saves no session of the harness's
-	// own: its Args tell it so. Its run then records no resume id, and the next
-	// turn gets the earlier turns as text where own replay does not carry them.
-	NoSessionInWall bool
 	// ToolServer says the harness takes the tool server for one run
 	// (Turn.Tools), its key read from ToolsKeyEnv as every agent's CLI reads
 	// it. False: its turns cannot reach AgentBus, since an agent reaches it
@@ -584,19 +555,9 @@ type Turn struct {
 	// claude has a switch for it (--strict-mcp-config): codex and agy have
 	// none AgentBus uses, so theirs still load what the folder's files name.
 	OnlyTools bool
-	// InWall says AgentBus's own wall (package wall) holds every process of
-	// the turn. The harness's own sandbox is
-	// off, since macOS cannot build one Seatbelt sandbox inside another
-	// ("sandbox_apply: Operation not permitted", measured 2026-11-11 on macOS
-	// 13.0.1) and a nested bwrap weakens the outer one on Linux. Its own
-	// permission checks are off too, outside the folder as well: nobody is
-	// there to answer one, and the wall is the limit. It means more than that:
-	// what a harness does not save there, and what it refuses there. A rule of
-	// the limits alone reads LimitsOff.
-	InWall bool
-	// NoLimits says the turn runs with no wall and with those two off all the
-	// same: every agent's, but where run's limitsFor says no. Without it a turn with no
-	// wall keeps both, with every command allowed.
+	// NoLimits says the turn runs with the harness's own sandbox and
+	// permission checks off: every agent's, but where run's limitsFor says no.
+	// Without it a turn keeps both, with every command allowed.
 	NoLimits bool
 	// Access is how the turn's agent reaches its model: "" or
 	// Subscription, OpenRouter or API. A harness whose flags differ by
@@ -608,11 +569,10 @@ type Turn struct {
 	Prompt string
 }
 
-// LimitsOff says the harness's own sandbox and permission checks are off for t: in
-// AgentBus's wall, or with none for a turn of NoLimits. One whose folder is left out
-// of what it may edit (Writes.Edit) keeps them outside the wall, since they alone
-// keep it so.
-func (t Turn) LimitsOff() bool { return t.InWall || t.NoLimits && len(t.Writes.Edit) > 0 }
+// LimitsOff says the harness's own sandbox and permission checks are off for t:
+// a turn of NoLimits. One whose folder is left out of what it may edit
+// (Writes.Edit) keeps them, since they alone keep it so.
+func (t Turn) LimitsOff() bool { return t.NoLimits && len(t.Writes.Edit) > 0 }
 
 // Replacement is one of a harness's own tools, or the tool in one mode, that
 // an AgentBus tool replaces on a turn with the tool server (Info.Replacements).
@@ -732,26 +692,9 @@ func Unkept(h Harness) []string {
 	return out
 }
 
-// LoginFiler is a harness that keeps its own login in files. A turn on a key
-// (its access is not the tool's own login) runs walled with them hidden, so
-// the agent reaches its model only through control's stand-in. A turn on the
-// tool's own login reads them, as the tool does in a terminal. env is the
-// child's environment, which locates the files.
-type LoginFiler interface {
-	LoginFiles(env []string) []string
-}
-
-// LoginFiles are h's own login files (LoginFiler), or none.
-func LoginFiles(h Harness, env []string) []string {
-	if l, ok := h.(LoginFiler); ok {
-		return l.LoginFiles(env)
-	}
-	return nil
-}
-
 // SettingsCombiner is a harness whose child takes more than one --settings
 // argument that must be folded into one. Claude Code is the case: the gateway
-// env block (from Wire) and a walled turn's sandbox-off block (from Args)
+// env block (from Wire) and a sandbox-off block (from Args)
 // arrive as separate --settings, and two --settings flags are not relied on to
 // merge.
 type SettingsCombiner interface {
@@ -821,8 +764,8 @@ func StdinPrompt(h Harness, t Turn) (string, bool) {
 // process may read: on macOS any process of the same user reads another's
 // arguments, and every user does with ps. ArgFiles returns args with each such
 // value replaced by the path of a file in dir, and the files to write there
-// (names relative to dir). The run makes dir for the turn alone, where every
-// other turn's wall hides it, writes each file 0600, and removes dir when the
+// (names relative to dir). The run makes dir for the turn alone, writes each
+// file 0600, and removes dir when the
 // turn ends. args is the whole command line after the program, the wire's
 // arguments first. A harness that is one also takes its prompt on stdin
 // (StdinPrompter), so no prompt is on its command line either.
@@ -878,7 +821,7 @@ func OwnServers(h Harness, env []string, anchor string) []string {
 const maxConfigRead = 4 << 20
 
 // readConfig reads path, a harness's config file. Below anchor, an agent's
-// own home, which a walled turn writes, it is looked up in a root opened on
+// own home, which a turn writes, it is looked up in a root opened on
 // anchor, so a link there never leads out of the home (to another agent's),
 // and read only when it is a regular file, which opens at once (a named pipe
 // is refused, never waited on), up to maxConfigRead bytes (review
@@ -944,207 +887,6 @@ func Get(name string) (Harness, bool) {
 
 // All is every harness turns can start, in the order they are listed.
 func All() []Harness { return registry }
-
-// StateDir is one folder a harness keeps state in, and the paths in it it
-// writes. Env is the variable the harness reads the folder from (CODEX_HOME,
-// XDG_DATA_HOME), or "" when none moves it; Default is the folder, relative
-// to HOME, when Env is unset, empty or not an absolute path. Every
-// variable a harness reads for the folder is named, so a person who sets
-// one keeps their state writable (found in review 2026-12-07:
-// t_be441d7bc08a9c3d, CODEX_HOME; t_45380dd238dd5747, XDG_DATA_HOME).
-//
-// Session says the folder holds only the harness's state, never its login
-// or config, so a walled turn of the harness keeps it in a folder of the
-// session's own: Env is set to that folder (SessionStateEnv), the wall lets
-// the turn write it whole, and nothing of the person's is written for it.
-// His rule (2026-12-07): a tool's state goes to a folder per session,
-// through the variable the tool itself reads; its login and config stay
-// where they are. A Session folder needs an Env, and is not in State.
-//
-// Make are the entries of Paths the harness cannot start without, which
-// the runner makes, empty, when they are missing and their folder is there,
-// before it builds a walled turn's wall (StateMade). A name that ends in
-// "/" is a folder. On Linux the wall can only allow a path that is there
-// when it is built, and the folder that holds it is not writable, so the
-// harness could never make it itself (codex on a machine where it never ran
-// outside a wall, 2026-12-20, t_456a96ac89f07f19). No pattern: a name made
-// for one schema would be wrong for the next.
-type StateDir struct {
-	Env, Default string
-	Paths        []string
-	Session      bool
-	Make         []string
-}
-
-// ExpectedDir is one folder of paths a wall refuses a harness on purpose
-// (Info.Expected): Env, Default and Paths as a StateDir's, with Why, in
-// fixed words, why the wall refuses them. A Paths entry may hold "*" in any
-// part, and matches what is below it too.
-type ExpectedDir struct {
-	Env, Default string
-	Paths        []string
-	Why          string
-}
-
-// ExpectedPath is one path a wall refuses on purpose: Rel below Root, as
-// ExpectedDir found it in one environment, and why.
-type ExpectedPath struct{ Root, Rel, Why string }
-
-// Expected is every harness's Expected, as each environment of envs names
-// its folders (the turn's own, whose HOME may be the session's, and the
-// runner's), each once: a turn of one harness runs others (a Claude turn may
-// run codex exec), so every list counts.
-func Expected(envs ...[]string) []ExpectedPath {
-	var out []ExpectedPath
-	seen := map[ExpectedPath]bool{}
-	for _, env := range envs {
-		home := envValue(env, "HOME")
-		for _, h := range registry {
-			for _, d := range h.Info().Expected {
-				root, below := "", ""
-				switch {
-				case filepath.IsAbs(d.Default):
-					root = d.Default
-				case d.Env != "" && filepath.IsAbs(envValue(env, d.Env)):
-					root = envValue(env, d.Env)
-				case filepath.IsAbs(home):
-					root, below = home, d.Default
-				}
-				if root == "" {
-					continue
-				}
-				for _, rel := range d.Paths {
-					p := ExpectedPath{Root: root, Rel: filepath.Join(below, rel), Why: d.Why}
-					if !seen[p] {
-						seen[p] = true
-						out = append(out, p)
-					}
-				}
-			}
-		}
-	}
-	return out
-}
-
-// Match says path is p's or below it, root as given: each part of p's Rel
-// matches its part of path by filepath.Match.
-func (p ExpectedPath) Match(root, path string) bool {
-	rest, ok := strings.CutPrefix(path, strings.TrimSuffix(root, "/")+"/")
-	if !ok {
-		return false
-	}
-	want, got := strings.Split(p.Rel, "/"), strings.Split(rest, "/")
-	if len(got) < len(want) {
-		return false
-	}
-	for i, w := range want {
-		if ok, err := filepath.Match(w, got[i]); err != nil || !ok {
-			return false
-		}
-	}
-	return true
-}
-
-// SessionStateEnv points each of info's Session state folders at a folder
-// of dir, the session's own state folder: Env set to dir joined with
-// Default, so the layout below it is the one the harness keeps under HOME.
-// It is set on the turn's environment, which every command the agent runs
-// inherits too.
-func SessionStateEnv(info Info, dir string) []string {
-	var env []string
-	for _, d := range info.State {
-		if d.Session && d.Env != "" {
-			env = append(env, d.Env+"="+filepath.Join(dir, d.Default))
-		}
-	}
-	return env
-}
-
-// StatePath is one path a walled turn may write outside its own folders:
-// Rel, below Root. Root is an anchor the person chose, HOME or a variable's
-// value, never a folder below one, so a link anywhere in Rel, the default
-// folder included, is checked (wall.Rooted).
-type StatePath struct{ Root, Rel string }
-
-// State is every harness's State, each once, in the order listed: what a
-// walled turn may write of the person's. env is the runner's environment:
-// each folder is its Env's value there, as Root, else Default below env's
-// HOME, with HOME as Root. A folder env does not name is left out.
-func State(env []string) []StatePath {
-	return statePaths(env, func(d StateDir) []string { return d.Paths })
-}
-
-// StateMade is every harness's Make (StateDir.Make), each once, its Root
-// and Rel as State finds them, a folder's Rel ending in "/".
-func StateMade(env []string) []StatePath {
-	return statePaths(env, func(d StateDir) []string { return d.Make })
-}
-
-// statePaths is State, with each folder's paths taken by paths.
-func statePaths(env []string, paths func(StateDir) []string) []StatePath {
-	var out []StatePath
-	seen := map[StatePath]bool{}
-	home := envValue(env, "HOME")
-	for _, h := range registry {
-		for _, d := range h.Info().State {
-			if d.Session {
-				continue
-			}
-			root, below := "", ""
-			if d.Env != "" {
-				if v := envValue(env, d.Env); filepath.IsAbs(v) {
-					root = v
-				}
-			}
-			if root == "" && home != "" {
-				root, below = home, d.Default
-			}
-			if root == "" {
-				continue
-			}
-			for _, rel := range paths(d) {
-				p := StatePath{Root: root, Rel: filepath.Join(below, rel)}
-				if strings.HasSuffix(rel, "/") {
-					p.Rel += "/"
-				}
-				if !seen[p] {
-					seen[p] = true
-					out = append(out, p)
-				}
-			}
-		}
-	}
-	return out
-}
-
-// StateOutside is State(env) without info's own State folders that its
-// ConfigEnv moves: a turn of that harness in its agent's own home keeps its
-// config and state there, and writes none of the person's config folder for
-// it (DESIGN_packages 16.5). The other harnesses' State stays, for a tool the
-// turn starts that reads the person's folder.
-func StateOutside(env []string, info Info) []StatePath {
-	all := State(env)
-	if info.ConfigEnv == "" {
-		return all
-	}
-	own := State(nil)[:0:0]
-	home := envValue(env, "HOME")
-	for _, d := range info.State {
-		if d.Session || d.Env != info.ConfigEnv {
-			continue
-		}
-		root, below := "", ""
-		if v := envValue(env, d.Env); filepath.IsAbs(v) {
-			root = v
-		} else if home != "" {
-			root, below = home, d.Default
-		}
-		for _, rel := range d.Paths {
-			own = append(own, StatePath{Root: root, Rel: filepath.Join(below, rel)})
-		}
-	}
-	return slices.DeleteFunc(all, func(p StatePath) bool { return slices.Contains(own, p) })
-}
 
 // InConfig says rel, a path below a home, is in some harness's config
 // folder (Info.ConfigDir), or is that folder. home_files never fill an

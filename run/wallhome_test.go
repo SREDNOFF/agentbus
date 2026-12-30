@@ -17,7 +17,7 @@ func homeEngine(t *testing.T, personal bool) (e *Engine, home, homes string) {
 	t.Helper()
 	home, data, copies := realTemp(t), realTemp(t), realTemp(t)
 	t.Setenv("HOME", home)
-	// A CLI's state is looked up here before HOME (harness.State): the
+	// A CLI's state is looked up here before HOME (CLAUDE_CONFIG_DIR, CODEX_HOME): the
 	// person's own folders must never change a test (#408).
 	t.Setenv("CLAUDE_CONFIG_DIR", "")
 	t.Setenv("CODEX_HOME", "")

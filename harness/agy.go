@@ -82,17 +82,6 @@ func (agy) Info() Info {
 		// is linked too.
 		WallHome:  true,
 		HomeLinks: []string{agyLoginFile, agyUnifiedSession},
-		// What the record showed agy try in the person's home on 1.5.x
-		// (2026-12-08 to 12-11), refused on purpose (Expected): its
-		// self-update check, a file in ~/.local/bin, a folder on PATH; and
-		// its own folder, when agy runs outside its session's home (from
-		// another turn's shell).
-		Expected: []ExpectedDir{
-			{Default: ".local/bin", Paths: []string{".update_test*"},
-				Why: "agy checking whether it can update itself, refused on purpose: no folder on PATH is writable in the wall. It works without it."},
-			{Default: ".gemini", Paths: []string{"antigravity-cli"},
-				Why: "agy's own folder in the person's home, refused on purpose: a walled agy keeps its files in the session's own home."},
-		},
 		// agy has no login command: run agy and it asks for a Google
 		// sign-in. On macOS it keeps the login in the Keychain item
 		// "gemini"; on Linux in a file under ~/.gemini (slice 3 of 0.6.11,
@@ -368,7 +357,7 @@ func agySettings(t Turn) string {
 	// whose calls control decides. Read-only turns retired in
 	// 0.6 (B12): a review runs like any turn, so it gets the mcp rule too.
 	allow = append(allow, "mcp(*)")
-	if t.LimitsOff() && !t.InWall {
+	if t.LimitsOff() {
 		allow = append(allow, "write_file(*)", "edit_file(*)")
 	} else {
 		for _, f := range t.Writes.Edit {
@@ -388,7 +377,7 @@ func agySettings(t Turn) string {
 		perm["deny"] = deny
 	}
 	// With its checks off agy reads and writes outside its folder too, as the
-	// wall, or with none the machine, allows.
+	// machine allows.
 	v := map[string]any{"allowNonWorkspaceAccess": t.LimitsOff(), "permissions": perm}
 	if t.Access == API {
 		// The Gemini API, with the key in GEMINI_API_KEY (WireAPI):
