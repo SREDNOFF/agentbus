@@ -100,9 +100,6 @@ AGENTBUS_INSTALL_SH=$PWD/install.sh AGENTBUS_RELEASE_URL=file:///tmp/dist \
   AGENTBUS_VERSION=0.6.10-local sh tools/launch-check.sh
 ```
 
-The check needs srt's wall, which cannot start inside another wall: run the check from your
-own terminal, not from an agent's turn in the box.
-
 ## Releases
 
 A release is made by GitHub Actions when a maintainer pushes a `v*` tag.
