@@ -16,6 +16,9 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/staysup/agentbus/main/install.sh | sudo sh -s apparmor /usr/local/bin/agentbus
 #
+# Installing such a version (AGENTBUS_VERSION) says so, and adds it as root with
+# AGENTBUS_APPARMOR=yes.
+#
 # To take it away: sudo apparmor_parser -R /etc/apparmor.d/agentbus && sudo rm /etc/apparmor.d/agentbus
 #
 # AgentBus brings its own tools: the wall around a turn's processes (srt and
@@ -90,6 +93,25 @@ open_to_others() {
   done
 }
 
+# old_box is for a release before 0.7.9, $version, whose agents may run in the
+# box: on a system that needs it, it installs the AppArmor profile for the
+# binary at $1 (root, AGENTBUS_APPARMOR=yes), or says the command.
+old_box() {
+  case "$version" in
+    0.[0-6].* | 0.7.[0-8] | 0.7.[0-8]-*) ;;
+    *) return 0 ;;
+  esac
+  needs_apparmor || return 0
+  if [ "$(id -u)" = 0 ] && [ "${AGENTBUS_APPARMOR:-}" = yes ]; then
+    # In a shell of its own: a refusal says why and the install goes on.
+    (install_apparmor "$1") || true
+    return 0
+  fi
+  say "agentbus $version cannot build the box here without an AppArmor profile, so agents that have it do not run."
+  say "The profile needs a binary only root can change, such as one in /usr/local/bin. To install both, once:"
+  say "  curl -fsSL https://raw.githubusercontent.com/$repo/main/install.sh | sudo AGENTBUS_VERSION=$version AGENTBUS_APPARMOR=yes sh"
+}
+
 # install_tools puts AgentBus's tools bundle (pinned) from the unpacked
 # release in $tmp beside the binary's folder $1, as
 # $1/../libexec/agentbus-tools/<bundle>, where agentbus looks for it. Each
@@ -102,7 +124,7 @@ open_to_others() {
 tools_installed=
 install_tools() {
   if [ ! -d "$tmp/libexec/agentbus-tools" ]; then
-    say "agentbus $version carries no tools bundle; its wall looks for its tools on PATH."
+    say "agentbus $version carries no tools bundle; its box needs bwrap, socat and ripgrep on PATH on Linux."
     return 0
   fi
   # Absolute and links resolved, as agentbus finds its own folder.
@@ -265,6 +287,7 @@ chmod 755 "$dir/.agentbus.new"
 mv -f "$dir/.agentbus.new" "$dir/agentbus"
 
 say "Installed $dir/agentbus"
+[ "$os" != linux ] || old_box "$dir/agentbus"
 case ":$PATH:" in
   *":$dir:"*) ;;
   *)
