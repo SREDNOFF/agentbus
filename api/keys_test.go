@@ -414,7 +414,7 @@ func TestRevokedKeyIsRefusedFromItsNextUse(t *testing.T) {
 	if resp, body := trade(t, e.srv, made.Code, e.srv.URL, nil); resp.StatusCode != http.StatusUnauthorized {
 		t.Errorf("a code the revoked key made still trades: %d %s", resp.StatusCode, body)
 	}
-	if _, ok := e.api.take(free); !ok {
+	if _, ok := e.api.signin.Take(free, time.Now()); !ok {
 		t.Error("a code no key made was dropped by the revoke")
 	}
 }
@@ -1586,9 +1586,7 @@ func newWriteRoutes(t *testing.T) writeRoutes {
 		for _, s := range kept {
 			fmt.Fprintf(&b, "%s=%s,", s.Name, s.Version)
 		}
-		e.api.signin.mu.Lock()
-		fmt.Fprintf(&b, "|codes=%d", len(e.api.signin.codes))
-		e.api.signin.mu.Unlock()
+		fmt.Fprintf(&b, "|codes=%d+%d", e.api.signin.Len(), e.api.cfg.Jobs.JoinCodes.Len())
 		return b.String()
 	}
 
@@ -1811,6 +1809,7 @@ func newWriteRoutes(t *testing.T) writeRoutes {
 		"POST /api/v0/integrations/{id}/tools":            {path: "/api/v0/integrations/tooled/tools"},
 		"POST /api/v0/integrations/{id}/http/{path}":      {path: "/api/v0/integrations/routes/http/repos/o/r/labels", body: `{}`},
 		"POST /api/v0/integrations/{id}/git/{path}":       {path: "/api/v0/integrations/routes/git/o/r.git/git-upload-pack", body: `0000`, hdrs: map[string]string{"Content-Type": "application/x-git-upload-pack-request"}},
+		"POST /api/v0/runners/codes":                      {path: "/api/v0/runners/codes"},
 		"POST /api/v0/runners/pending/{id}/approve":       {path: "/api/v0/runners/pending/" + loginApprove.ID + "/approve", body: `{"code":"BCDF-GHJK"}`},
 		"POST /api/v0/runners/pending/{id}/refuse":        {path: "/api/v0/runners/pending/" + loginRefuse.ID + "/refuse"},
 		"POST /api/v0/runners/{id}/remove":                {path: "/api/v0/runners/" + offlineRunner.MachineID() + "/remove"},

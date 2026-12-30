@@ -60,11 +60,14 @@ var runnerRoutes = []route{
 		summary: "Ask to join a machine",
 		doc: "agentbus join (agentbus login does the same): a machine asks to become a runner, with no token. The reply holds a code for the machine to show and its runner token, this once. " +
 			"The token works for nothing but GET /api/v0/runner/login until the person types the code to approve the machine (POST /api/v0/runners/pending/{id}/approve). " +
-			"A request to join waits 15 minutes; at most 20 wait at once (429). The body is the same as register's, as application/json. " +
+			"A request to join waits 15 minutes; at most 20 wait at once (429). The body is the same as register's, as application/json, and may carry a join code (join_code, POST /api/v0/runners/codes): the machine is then approved at once, and the reply's code is empty. " +
 			"It is taken only from a program: a request that carries Origin, or a Sec-Fetch-Site other than none, as a web page's does, is refused (403), and the reply never carries Access-Control-Allow-Origin. " +
 			"When it names a machine whose runner is online, its waiting row says so (machine_online).",
-		body: jobs.EnrollRequest{Protocol: jobs.ProtocolVersion},
-		replies: []reply{ok(201, jobs.LoginStarted{}, "Waiting for the person."), badRequest,
+		body: jobs.LoginRequest{EnrollRequest: jobs.EnrollRequest{Protocol: jobs.ProtocolVersion}},
+		replies: []reply{ok(201, jobs.LoginStarted{}, "Waiting for the person, or, with a join code, approved."), badRequest,
+			fail(401, "The join code is wrong, used or expired, or its maker may no longer approve a machine."),
+			fail(403, "The join code was made for another machine, or a web page asked."),
+			fail(409, "Control knows the machine, and the join code was not made for it."),
 			fail(415, "The body is not application/json."), fail(429, "Too many machines wait."), storeFailed},
 		public: true, self: true, serve: jobsRoute},
 	{method: "GET", path: "/api/v0/runner/login", op: "loginState",

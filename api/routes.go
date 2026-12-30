@@ -766,6 +766,19 @@ var routes = slices.Concat([]route{
 			"A connector of a build before 0.5 whose machine a runner reports is not listed, and is 404 here too. No token is in the answer. No body is read.",
 		replies: []reply{ok(200, RunnerInfo{}, "The runner."), badRequest, fail(404, "No machine by that id."), storeFailed},
 		serve:   (*API).getRunner},
+	{method: "POST", path: "/api/v0/runners/codes", op: "newJoinCode", action: "approveMachine", level: policy.Permissions, in: inNone,
+		tag:     "Machines",
+		summary: "Make a join code",
+		doc: "Make a code that lets one machine join by itself, with nobody approving it while it waits. " +
+			"On the machine, run agentbus join URL -code-stdin and give it the code on standard input, or run agentbus join URL with the code in AGENTBUS_JOIN_CODE. " +
+			"The code works once, for 10 minutes. A restart of control ends every code not yet used: make a new one. At most 32 wait at once, and one more ends the oldest. " +
+			"Who may approve a machine (approveMachine) may make one, an API key and a turn alike, and that is asked again when the code is used: a code whose maker's key was revoked, or may no longer approve a machine, joins nothing. " +
+			"The machine gets a runner's token and nothing more: the code is no sign-in, and POST /api/v0/signin refuses it. " +
+			"A code that names no machine adds a new one only. A machine control knows, listed or removed, joins again only with a code made for it (machine), and then keeps its row and its sessions, as with an approval. " +
+			"The runner.enrolled event of the machine names who made its code (by). The code itself is never in the record: a turn that makes one uses it in that turn.",
+		body: JoinCodeRequest{}, bodyOpt: true,
+		replies: []reply{ok(200, JoinCode{}, "The new code."), badRequest, fail(404, "Control knows no machine by that id."), storeFailed},
+		serve:   plain((*API).newJoinCode)},
 	{method: "POST", path: "/api/v0/runners/pending/{id}/approve", op: "approveMachine", level: policy.Permissions, in: inNone,
 		idDoc:   "A waiting machine's id (lgn_ and 16 hex digits), from pending in GET /api/v0/runners. Another shape gets 404.",
 		tag:     "Machines",

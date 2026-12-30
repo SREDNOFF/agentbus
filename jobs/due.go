@@ -267,7 +267,7 @@ func machineEvent(d queue.Due) event.Event {
 			if d.Machine == "" {
 				return event.Event{}
 			}
-			return event.Event{ID: "evt_re_" + l.ID, Kind: event.RunnerEnrolled, Time: time.Unix(0, d.At).UTC(), Runner: d.Machine}
+			return event.Event{ID: "evt_re_" + l.ID, Kind: event.RunnerEnrolled, Time: time.Unix(0, d.At).UTC(), Runner: d.Machine, By: byOf(d.Actor)}
 		}
 		return event.Event{ID: "evt_rd_" + l.ID, Kind: event.RunnerDeclined, Time: time.Unix(0, d.At).UTC(), Join: &event.Join{ID: l.ID, Name: l.Name, Reason: l.State}}
 	case queue.DueRunnerNamed:

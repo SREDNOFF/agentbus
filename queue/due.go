@@ -132,6 +132,7 @@ type Due struct {
 	// SignIn is a signin.made's or a signin.ended's, with when (At) and who
 	// (Actor).
 	SignIn SignIn
+	// Actor is also who made the code of a join.ended, if it joined with one.
 	Actor  json.RawMessage
 	Change agentrow.Change
 	// Integration is an integration.changed's: an add or a removal, with
@@ -392,7 +393,12 @@ func (q *Queue) dueLogin(d *Due) error {
 	if d.Login.State == LoginApproved && d.Login.Caps != nil {
 		d.Machine = d.Login.Caps.Machine
 	}
-	return q.rd.QueryRow(`SELECT COALESCE(decided, 0) FROM logins WHERE id = ?`, d.ID).Scan(&d.At)
+	var by string
+	if err := q.rd.QueryRow(`SELECT COALESCE(decided, 0), actor FROM logins WHERE id = ?`, d.ID).Scan(&d.At, &by); err != nil {
+		return err
+	}
+	d.Actor = json.RawMessage(by)
+	return nil
 }
 
 // dueRunner fills d's machine, when control found it gone, and when it

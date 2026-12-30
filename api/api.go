@@ -200,7 +200,7 @@ type API struct {
 	byOp map[string]*route
 
 	// signin holds the one-time sign-in codes (signin.go).
-	signin signIns
+	signin jobs.Codes
 	// keyUse throttles keys' last_used writes (keys.go).
 	keyUse keyUses
 	// refused counts the refusals not recorded one by one (refusals.go).

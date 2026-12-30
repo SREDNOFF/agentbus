@@ -378,6 +378,8 @@ type Server struct {
 	// to lose the turn in between: checked runs after the attempt check,
 	// storing right before the batch is stored.
 	checked, storing func()
+	// JoinCodes are the codes machines may join with (login.go).
+	JoinCodes Codes
 	// Logf writes one line to the service log for each runner that
 	// enrolls. Set before serving; nil: none.
 	Logf func(format string, args ...any)

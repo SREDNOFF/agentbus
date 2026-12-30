@@ -484,6 +484,9 @@ func addColumns(db *sql.DB) error {
 		// 1 once its runner.asked was marked: only such a request's end
 		// is told (due.go).
 		{"logins", "asked", "INTEGER"},
+		// 0.8: who made the code the machine joined with, as the record's by
+		// (JoinLogin).
+		{"logins", "actor", "TEXT NOT NULL DEFAULT ''"},
 		{"runners", "gone", "INTEGER"},
 		{"runners", "went", "INTEGER"},
 		{"runners", "back", "INTEGER"},

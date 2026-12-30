@@ -532,9 +532,11 @@ func TestOneEndpointStartsEveryTurn(t *testing.T) {
 	// changes went (0.7.7). 105 with PUT and DELETE
 	// /api/v0/runners/{id}/labels/{label}, a machine's labels (0.7.8): neither
 	// starts a turn. 106 with POST /api/v0/keys/{id}/secret, a key's secret
-	// replaced (0.7.8), which starts no turn.
-	if len(ops) != 106 {
-		t.Errorf("%d endpoints, want 106: %v", len(ops), ops)
+	// replaced (0.7.8), which starts no turn. 107 with POST
+	// /api/v0/runners/codes, a code a machine joins with (0.8), which starts no
+	// turn.
+	if len(ops) != 107 {
+		t.Errorf("%d endpoints, want 107: %v", len(ops), ops)
 	}
 	for _, want := range []string{"POST /api/v0/turns", "GET /api/v0/turns", "GET /api/v0/turns/{id}", "POST /api/v0/turns/{id}/stop",
 		"GET /api/v0/turns/{id}/calls/{call}", "GET /api/v0/turns/{id}/calls/{call}/pieces/{n}", "GET /api/v0/sessions/{id}/events"} {

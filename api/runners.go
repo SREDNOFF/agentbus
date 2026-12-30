@@ -356,6 +356,55 @@ type Approval struct {
 	Code string `json:"code" doc:"The code agentbus join shows on the machine, such as BCDF-GHJK; the dash and case do not matter. The list never holds it: typing it proves the machine is the one in front of you."`
 }
 
+// JoinCodeRequest is the body of POST /api/v0/runners/codes, which may be left
+// out.
+type JoinCodeRequest struct {
+	Machine string `json:"machine,omitempty" doc:"The one machine the code lets in, by its id (con_ and 16 hex digits): a machine control knows, listed or removed, that joins again. Absent, the code adds one new machine."`
+}
+
+// JoinCode is POST /api/v0/runners/codes's reply.
+type JoinCode struct {
+	Code string `json:"code" doc:"The join code, this once. It lets one machine join, once, for 10 minutes. Give it to agentbus join on standard input or in its environment, never on the command line."`
+}
+
+// POST /api/v0/runners/codes
+func (a *API) newJoinCode(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	var body JoinCodeRequest
+	if r.ContentLength != 0 && !decodeObject(r, &body) || body.Machine != "" && !queue.ConnectorShape.MatchString(body.Machine) {
+		writeError(w, http.StatusBadRequest, "the body, when sent, must be one JSON object with machine, a machine's id (con_ and 16 hex digits)")
+		return
+	}
+	if a.cfg.Jobs == nil || a.cfg.Queue == nil {
+		writeError(w, http.StatusNotFound, "this service keeps no job queue")
+		return
+	}
+	if body.Machine != "" {
+		known, err := a.cfg.Queue.MachineKnown(queue.DefaultTeam, body.Machine)
+		if err != nil {
+			a.internal(w)
+			return
+		}
+		if !known {
+			writeError(w, http.StatusNotFound, "no machine by that id: a new machine joins with a code that names none")
+			return
+		}
+	}
+	var code string
+	err := a.withLive(r, func() error {
+		code = a.cfg.Jobs.NewJoinCode(askedBy(r), body.Machine)
+		return nil
+	})
+	if a.writeKeyEnded(w, r, err) {
+		return
+	}
+	if err != nil {
+		a.internal(w)
+		return
+	}
+	writeJSON(w, http.StatusOK, JoinCode{Code: code})
+}
+
 // POST /api/v0/runners/pending/{id}/approve
 func (a *API) approveMachine(w http.ResponseWriter, r *http.Request, id string) {
 	var body Approval
