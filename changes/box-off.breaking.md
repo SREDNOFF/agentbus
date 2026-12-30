@@ -5,5 +5,4 @@
   you update, look at the agents you kept in the box on purpose: move them to a
   machine that holds nothing they may not reach, or remove them.
 - **A key that does not allow running without the box stops no agent any more.**
-  Before, each such turn ended failed. Now the agent runs, and AgentBus warns:
-  in the reply that makes or changes the key, and as `agentbus up` starts.
+  Before, each such turn ended failed. Now the agent runs.
