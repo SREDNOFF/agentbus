@@ -63,8 +63,8 @@ func (codex) Info() Info {
 		// (the same run). The status is the fact; the words are the
 		// endpoint's.
 		SignInExpired: []string{"unexpected status 401 Unauthorized"},
-		Access:   standardAccess("Codex's own login", []string{}, "OpenAI API key"),
-		Replay:   FormatOpenAI,
+		Access:        standardAccess("Codex's own login", []string{}, "OpenAI API key"),
+		Replay:        FormatOpenAI,
 		// codex on OpenRouter sends its input items without the content
 		// kinds codex puts on them for chatgpt.com, which is how the codex
 		// format finds the prompt and the context (codex-cli 0.167.0,
