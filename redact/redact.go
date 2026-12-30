@@ -39,7 +39,13 @@ const Marker = "[hidden]"
 // handled included: an API key a Direct agent made reaches a runner's record inside
 // the agent's tool output, and only control knew its value (found in
 // review, 2026-12-09).
-var ownShape = regexp.MustCompile(`\bab[eoqrstmp]_[A-Za-z0-9._-]{16,}`)
+//
+// Glued to the text before it, by an underscore, an escape or a colour code, a
+// key starts at no word boundary, and a name such as mean_abs_error_v2 has the
+// same look. There a prefix counts only with what every AgentBus credential
+// starts with: 64 hex digits, or a runner's id in a turn's token
+// (abr_run_<id>.<attempt>.<number>.<sum>, jobs/tokens.go).
+var ownShape = regexp.MustCompile(`\bab[eoqrstmp]_[A-Za-z0-9._-]{16,}|ab[eoqrstmp]_(?:[0-9a-f]{64}|run_[0-9a-f]{16}\.)[A-Za-z0-9._-]*`)
 
 // mayHoldOwn says s may hold an ownShape: the start of one's prefix is in it.
 // Every text passes here and few hold one, and this look costs far less than
