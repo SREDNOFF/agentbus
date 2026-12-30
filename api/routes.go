@@ -524,6 +524,7 @@ var routes = slices.Concat([]route{
 		doc: "A page of sessions, newest activity first, and the seq they were computed at.\n\n" +
 			"Page older sessions with before set to the next_before of the page before, and store and after set to the first page's store and seq: those pin the snapshot, so a session that gains activity meanwhile keeps its place and no page skips it. Stream from the list's store and seq to follow new events.\n\n" +
 			"Each session's state is its latest turn's state (the turn asked for last), read when the page is read: a session stores no state of its own. One read of the queue serves the whole page, never one per row, and store and after do not pin it. Follow a turn's events, or read the list again, to see it change.\n\n" +
+			"Each session's agent_name is its agent's name, kept after the agent is removed, for a caller that may read that agent (listAgents). It is read when the page is read, once for the whole page, and store and after do not pin it.\n\n" +
 			"Each session's last is the time of its last activity, so a screen can show which sessions are old. AgentBus itself calls none old, and archives none by itself.",
 		query: []param{
 			{name: "before", doc: "The previous page's next_before: it names that page's last session, and this page is the sessions after it.", integer: true, min: 1},
