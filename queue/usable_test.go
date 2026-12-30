@@ -249,7 +249,7 @@ func TestWorkQueuedByTheReleasesBeforeStarts(t *testing.T) {
 			}
 			// In no box, one stored with the box too.
 			if !noBox(got) {
-				t.Errorf("it runs with box %q, wall %q", got.Spec.AgentBox, got.Spec.Wall)
+				t.Errorf("it runs with box %q", got.Spec.AgentBox)
 			}
 
 		})

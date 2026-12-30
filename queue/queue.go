@@ -404,15 +404,14 @@ type Spec struct {
 	// Workspace is then that session's id, so the turns that share a scratch
 	// share a line and a machine as a workspace's turns do (scratch.go).
 	Scratch ids.SessionID `json:"scratch,omitempty"`
-	// ScratchOwn, on a job in a scratch: its session was asked for with
-	// scratch own (event.Event.ScratchOwn). Control fills it from the record,
-	// never a caller. Nothing reads it since the box is not used.
-	ScratchOwn bool `json:"scratch_own,omitempty"`
-	// ScratchBoxed: a control of 0.7.8 or before says so of a job in a boxed
-	// scratch. Never set since: no turn runs in the box (unboxed).
-	ScratchBoxed bool   `json:"scratch_boxed,omitempty"`
-	Prompt       string `json:"prompt"`
-	Model        string `json:"model,omitempty"`
+	// ScratchOwn, ScratchBoxed and Wall: what 0.7.8 and before stored on a job of
+	// the box, its boxed scratch and its wall. A job queued then still runs, so
+	// the keys stay known (readSpec), and nothing of them is read or kept.
+	ScratchOwn   Retired `json:"scratch_own,omitzero"`
+	ScratchBoxed Retired `json:"scratch_boxed,omitzero"`
+	Wall         Retired `json:"wall,omitzero"`
+	Prompt       string  `json:"prompt"`
+	Model        string  `json:"model,omitempty"`
 	// ModelFromAgent: Model came from the saved agent, not the request. It
 	// is never stored; it only keeps the request's hash what was asked.
 	ModelFromAgent bool `json:"-"`
@@ -425,7 +424,7 @@ type Spec struct {
 	// workspace gives it more room than this is never made (ModeRefusal).
 	// Empty for a command: it runs in its workspace's mode.
 	AgentMode string `json:"agent_mode,omitempty"`
-	// AgentBox is policy.BoxNone on every turn job control writes or reads
+	// AgentBox is none on every turn job control writes or reads
 	// (unboxed): no turn runs in the box. It is still sent, since a runner of
 	// 0.7.8 builds the box for a turn whose job does not say none.
 	AgentBox string `json:"agent_box,omitempty"`
@@ -505,10 +504,6 @@ type Spec struct {
 	// may run before the runner stops it.
 	Command        string `json:"command,omitempty"`
 	CommandTimeout int64  `json:"command_timeout,omitempty"`
-	// Wall is the wall a release before 0.7.9 ran the turn's processes in:
-	// "" on every job control writes or reads (unboxed). A row stored before
-	// keeps its word. It is not part of the request's hash.
-	Wall string `json:"wall,omitempty"`
 	// TimeLimit, for a turn: the most seconds it may run before its runner
 	// stops it, as a stop does, and it ends failed with reason timeout. 0 is
 	// no limit.
@@ -536,7 +531,7 @@ type Spec struct {
 // delivered result or a retry's go-on turn, copies them here only, so none is missed.
 func (spec *Spec) RunsOn(from Spec) {
 	spec.Harness, spec.AgentID, spec.AgentName, spec.Access, spec.KeyEnv, spec.AgentModel = from.Harness, from.AgentID, from.AgentName, from.Access, from.KeyEnv, from.AgentModel
-	spec.AgentMode, spec.AgentBox, spec.AgentHome, spec.AgentLogin = from.AgentMode, from.AgentBox, from.AgentHome, from.AgentLogin
+	spec.AgentMode, spec.AgentHome, spec.AgentLogin = from.AgentMode, from.AgentHome, from.AgentLogin
 }
 
 // asked is spec as the request named it, for the idempotency hash: the
@@ -548,12 +543,12 @@ func (spec Spec) asked() Spec {
 	if a.AgentID != "" {
 		a.Harness = string(a.AgentID)
 	}
-	a.AgentID, a.Access, a.KeyEnv, a.AgentModel, a.AgentMode, a.AgentBox, a.AgentHome, a.Wall, a.AgentKey = "", "", "", "", "", "", "", "", ""
+	a.AgentID, a.Access, a.KeyEnv, a.AgentModel, a.AgentMode, a.AgentBox, a.AgentHome, a.AgentKey = "", "", "", "", "", "", "", ""
 	a.AgentName, a.AgentLogin = "", ""
 	a.Made, a.RecordSeq = false, 0
 	// Workspace is derived from the session by the control plane, so it is not
 	// part of what the caller asked: a retry matches whatever the workspace is.
-	a.Workspace, a.Scratch, a.ScratchOwn, a.ScratchBoxed = "", "", false, false
+	a.Workspace, a.Scratch = "", ""
 	// A turn that waited for its workspace was asked with no folders: its
 	// folders are the workspace's, filled in once it is made (awaits.go).
 	if a.Awaits != "" {
@@ -732,22 +727,8 @@ type ModeRefused struct{ Why string }
 
 func (e *ModeRefused) Error() string { return e.Why }
 
-// WallOf is the wall a release before 0.7.9 ran a job of kind with spec in. Nothing
-// asks it any more (unboxed). The rule was:
-// "" for a job that is no turn, and for a turn that runs with no box
-// (NoBox); WallCopy for every other turn.
-// Control stamps it on the job and routes the job by it to a runner that can
-// build it (caps.go, where wallOf is the same rule in SQL), and the runner
-// builds what it says.
-func WallOf(kind string, spec Spec) string {
-	if kind != KindTurn || NoBox(kind, spec) {
-		return ""
-	}
-	return WallCopy
-}
-
-// WallCopy is the one wall a turn runs in (Spec.Wall); the runner's package
-// wall names it the same.
+// WallCopy is the one wall a runner's report names (WallReport.Levels); the
+// runner's package wall names it the same.
 const WallCopy = "copy"
 
 // Workspace kinds. A turn runs in a folder or a scratch alone (placeRefusal). The

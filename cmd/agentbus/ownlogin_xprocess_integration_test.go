@@ -100,7 +100,7 @@ func TestXProcOwnLoginTurnRecordedByItsRunner(t *testing.T) {
 		t.Fatalf("the vendor saw %v, want the probe and the call on the runner's own login", got)
 	}
 	// A key turn: through control's relay, which adds control's key.
-	code, b := x.post("/api/v0/agents", packagestest.Fields(map[string]any{"home": "person", "mode": "direct", "box": "none", "name": "OR", "harness": "claude",
+	code, b := x.post("/api/v0/agents", packagestest.Fields(map[string]any{"home": "person", "mode": "direct", "name": "OR", "harness": "claude",
 		"access": "openrouter", "model": "anthropic/claude-haiku-5-5", "key_env": "AB_TEST_OR_KEY"}))
 	var ag struct {
 		ID string `json:"id"`

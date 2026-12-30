@@ -766,7 +766,7 @@ func (a *API) openSession(w http.ResponseWriter, r *http.Request, body SessionRe
 				}
 			}
 			owner := ids.SessionID(id)
-			plan.workspace, plan.scratch = scratchPlace(owner, scratchOn, body.Scratch == ScratchOwn), owner
+			plan.workspace, plan.scratch = scratchPlace(owner, scratchOn), owner
 			return event.Event{ID: "sc_" + id, Kind: event.SessionCreated, Time: a.cfg.Now().UTC(), Session: id, Workspace: id, Machine: scratchOn, ScratchOwn: body.Scratch == ScratchOwn,
 				Title: title, Origin: from, Owners: owners}, true
 		}

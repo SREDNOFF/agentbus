@@ -18,7 +18,13 @@ func inFolder(id, folder string) Spec {
 // noBox says j, as a runner is handed it, runs in no box, for a runner of 0.7.8
 // too: its job says none in words, names no wall, and is in no boxed scratch.
 func noBox(j Job) bool {
-	return j.Spec.AgentBox == policy.BoxNone && j.Spec.Wall == "" && !j.Spec.ScratchBoxed && WallOf(j.Kind, j.Spec) == ""
+	b, err := json.Marshal(j)
+	return err == nil && j.Spec.AgentBox == "none" && !namesTheBox(string(b))
+}
+
+// namesTheBox says a job's JSON holds a key only the box used.
+func namesTheBox(raw string) bool {
+	return strings.Contains(raw, `"wall"`) || strings.Contains(raw, `"scratch_boxed"`) || strings.Contains(raw, `"scratch_own"`)
 }
 
 // takeStart takes r's next job and starts it, and answers both.
@@ -83,13 +89,13 @@ func TestACommandTakesItsCallersKeyAndNoBox(t *testing.T) {
 				t.Fatalf("%s: %v", c.name, err)
 			}
 			if !noBox(j) || j.Spec.AgentKey != c.key {
-				t.Errorf("%s: box %q wall %q with key %s, want none with %s", c.name, j.Spec.AgentBox, j.Spec.Wall, j.Spec.AgentKey, c.key)
+				t.Errorf("%s: box %q with key %s, want none with %s", c.name, j.Spec.AgentBox, j.Spec.AgentKey, c.key)
 			}
 			next, _, err := q.Create(DefaultTeam, KindTurn, "", Spec{Harness: "shell", Folder: "/x", Prompt: "ls"}, of(j.Turn))
 			if err != nil || !noBox(next) || next.Spec.AgentKey != c.key {
 				t.Errorf("%s: the command it asks for has box %q and key %s, %v; want none and %s", c.name, next.Spec.AgentBox, next.Spec.AgentKey, err, c.key)
 			}
-			asked, _, err := q.Create(DefaultTeam, KindTurn, "", Spec{Harness: "claude", AgentID: "claude", AgentBox: policy.BoxAsker, Folder: "/x", Prompt: "hi", Session: ids.SessionID(session)}, c.links)
+			asked, _, err := q.Create(DefaultTeam, KindTurn, "", Spec{Harness: "claude", AgentID: "claude", AgentBox: "asker", Folder: "/x", Prompt: "hi", Session: ids.SessionID(session)}, c.links)
 			if err != nil || !noBox(asked) || asked.Spec.AgentKey != agentKey(t, q, "claude") {
 				t.Errorf("%s: an agent of box asker has box %q, %v; want none, on its own key", c.name, asked.Spec.AgentBox, err)
 			}
@@ -159,36 +165,5 @@ func TestACommandDoesNoMoreThanItsCallersKey(t *testing.T) {
 				t.Errorf("the command that waited is %s, want canceled", got.State)
 			}
 		})
-	}
-}
-
-// The take reads the wall in SQL, by the same rule as WallOf. A scratch's
-// mark is the job's own until its row is made (scratchBoxed): a turn in a
-// scratch asked for with scratch own, whose agent does not ask for no box.
-func TestWallOfInSQL(t *testing.T) {
-	q, _ := open(t)
-	for _, kind := range []string{KindTurn, KindRemove} {
-		for _, place := range []Spec{{Folder: "/x"},
-			{Scratch: "s_1", Workspace: "s_1"}, {Scratch: "s_1", Workspace: "s_1", ScratchOwn: true}} {
-			for _, box := range []string{"", "none", "None", "other"} {
-				sp := place
-				sp.AgentBox = box
-				b, _ := json.Marshal(sp)
-				var wall string
-				var inPlace, boxed bool
-				if err := q.db.QueryRow(`SELECT `+wallOf+`, `+boxInPlace+`, `+scratchBoxed("j")+` FROM (SELECT ? AS kind, ? AS spec, '' AS session, ? AS team) j`,
-					kind, string(b), DefaultTeam).Scan(&wall, &inPlace, &boxed); err != nil {
-					t.Fatal(err)
-				}
-				if want := kind == KindTurn && sp.ScratchOwn && box != "none"; boxed != want {
-					t.Errorf("%s %s: SQL says boxed %v, want %v", kind, b, boxed, want)
-				}
-				sp.ScratchBoxed = boxed
-				want := WallOf(kind, sp)
-				if wall != want || inPlace != (want != "") {
-					t.Errorf("%s %s: SQL says wall %q, in place %v; WallOf says %q", kind, b, wall, inPlace, want)
-				}
-			}
-		}
 	}
 }

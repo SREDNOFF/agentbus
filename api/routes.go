@@ -643,7 +643,7 @@ var routes = slices.Concat([]route{
 			"mode is direct, from the package or the body. It says where the agent's edits land when it works on a folder, in the folder as it is, and nothing else of what it may do; there is no default. " +
 			"A create where neither the package nor the body gives it, or one with another word, is refused with 400 and the error mode must be direct, and nothing is saved.\n\n" +
 			"Every agent runs without a box since 0.7.9: AgentBus builds no wall round its turns. It can edit any file the user account of its runner can, and its tool's own sandbox and permission checks are off too, but in a folder that holds AgentBus's own data, and for Claude Code on a runner that runs as root. What limits an agent is the machine it runs on, and what its key may do on control. Work you do not trust belongs on a machine that holds none of your keys.\n\n" +
-			"box is taken until 1.0 and not used: none, asker and \"\" make the same agent, with a warning in the reply. Another word is refused with 400. An agent saved with the box before keeps its id, its key, its sessions and its home, and runs without it.\n\n" +
+			"box is no field any more: a request that sends it is refused with 400. An agent saved with the box before keeps its id, its key, its sessions and its home, and runs without it.\n\n" +
 			"access subscription uses the tool's own login on the machine that runs the turn (GET /api/v0/runners shows each login). access openrouter needs a model in OpenRouter's naming. Control's relay adds the OpenRouter key, the secret model/openrouter (PUT /api/v0/secrets/model/openrouter), to the agent's model calls. " +
 			"key_env names the variable the agent's CLI reads its key from: it holds only a placeholder, never the key, and control reads no key from its own environment. " +
 			"The key itself is never sent to a runner or an agent, and never shown or logged. " +
@@ -668,7 +668,7 @@ var routes = slices.Concat([]route{
 		idDoc:   "A saved agent's id. Another shape gets 404.",
 		tag:     "Agents",
 		summary: "Edit an agent",
-		doc: "Replace a saved agent's fields; its id stays. The same rules as saving one, but mode may be left out: then the agent keeps its own. Its mode is never changed: another than its own is refused with 400. box is taken and not used, as at a create. An agent whose key is neither the caller's own nor below it is refused with 403. " +
+		doc: "Replace a saved agent's fields; its id stays. The same rules as saving one, but mode may be left out: then the agent keeps its own. Its mode is never changed: another than its own is refused with 400. box is no field any more, as at a create. An agent whose key is neither the caller's own nor below it is refused with 403. " +
 			"Every session of the agent runs its next turn on the agent as edited. The record keeps what each past turn ran on. " +
 			"An edit that changes harness or access of an agent with login sets login again; an agent saved before 0.7.8 has none and never gets one, and memory is refused on it with 400.",
 		body:    AgentRequest{},
@@ -1139,7 +1139,7 @@ var packageRoutes = []route{
 		doc: "Check a package, sent as the body in YAML or JSON, as a file of the registry repository holds it. Nothing is stored. " +
 			"It is the one check: the same code checks the built-ins this binary carries, the registry repository's pull requests (agentbus packages check), and every package read. " +
 			"The reply says whether it is valid and, when it is not, the field and why: one refusal, the first found. " +
-			"It refuses any field that could hold a secret (by its name, such as api_key or token, or a value shaped like a key), a value that holds $inputs other than as the whole value $inputs.<name>, and an input no field uses. " +
+			"It refuses any field that could hold a secret (by its name, such as api_key or token, or a value that holds a key or a token of AgentBus), a value that holds $inputs other than as the whole value $inputs.<name>, and an input no field uses. " +
 			"An agent's spec is checked as POST /api/v0/agents checks its body, with each input's default, first enum value or a fitting sample in its place. " +
 			"An agent package may have needs, with policy only: the lines its role needs, checked as the policy of POST /api/v0/keys is, with no $inputs. Another field there, such as a harness or a server it depends on, is refused: this release matches no runner to them. " +
 			"A tool's call is checked against this API: refused are a route that does not exist or that no turn may call, a body field the route does not take, an input the package does not have or does not use, an input in the path that may be absent, and more than one call. " +

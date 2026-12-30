@@ -11,7 +11,6 @@ import (
 	"github.com/staysup/agentbus/api"
 	"github.com/staysup/agentbus/event"
 	"github.com/staysup/agentbus/ids"
-	"github.com/staysup/agentbus/policy"
 	"github.com/staysup/agentbus/queue"
 	"github.com/staysup/agentbus/queue/queuetest"
 	"github.com/staysup/agentbus/settings"
@@ -174,8 +173,7 @@ func TestAResultInAScratchRunsAsItsAgentIs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	none := policy.BoxNone
-	unboxed, err := saved.Create(agents.Fields{Name: "Open", Harness: "claude", Access: agents.Subscription, Mode: settings.ModeDirect, Box: &none})
+	unboxed, err := saved.Create(agents.Fields{Name: "Open", Harness: "claude", Access: agents.Subscription, Mode: settings.ModeDirect})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,10 +202,10 @@ func TestAResultInAScratchRunsAsItsAgentIs(t *testing.T) {
 		agent            ids.AgentID
 		box              string
 	}{
-		{"s_mid", "s_mid", unboxed.ID, policy.BoxNone},
-		{"s_low", "s_mid", unboxed.ID, policy.BoxNone},
-		{"s_boxed", "s_mid", boxed.ID, policy.BoxNone},
-		{"s_person", "s_person", unboxed.ID, policy.BoxNone},
+		{"s_mid", "s_mid", unboxed.ID, "none"},
+		{"s_low", "s_mid", unboxed.ID, "none"},
+		{"s_boxed", "s_mid", boxed.ID, "none"},
+		{"s_person", "s_person", unboxed.ID, "none"},
 	} {
 		sp, why, err := s.deliveredAgent(ids.SessionID(tc.session), queue.Spec{Harness: "claude", AgentID: tc.agent, Scratch: ids.SessionID(tc.scratch)})
 		if err != nil || why != "" || sp.AgentID != tc.agent {

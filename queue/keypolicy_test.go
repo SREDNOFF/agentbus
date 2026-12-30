@@ -232,7 +232,7 @@ func TestTheAgentsKeyDecidesWhateverTheAskersIs(t *testing.T) {
 	r := runner(t, q, 5)
 	root := testRoot(t, q)
 	narrow := madeKey(t, q, "narrow", root.ID, policy.Spec{Allow: []policy.Rule{{Action: "startTurn"}}})
-	setLines(t, q, agentKey(t, q, "a_1"), 1, policy.Spec{Allow: lines("read", "box")})
+	setLines(t, q, agentKey(t, q, "a_1"), 1, policy.Spec{Allow: lines("read")})
 	for _, c := range []struct {
 		name, agent string
 		asker       Key
@@ -280,7 +280,7 @@ func TestANarrowingReachesTheNextTurn(t *testing.T) {
 	if !writes(running.Turn) || !writes(own) {
 		t.Fatal("the turn and its key write before the change")
 	}
-	setLines(t, q, own, 1, policy.Spec{Allow: lines("read", "box")})
+	setLines(t, q, own, 1, policy.Spec{Allow: lines("read")})
 	if writes(own) {
 		t.Error("the key writes after it was narrowed")
 	}
@@ -353,7 +353,7 @@ func TestAnAgentsKeyTakesItsLines(t *testing.T) {
 	q, _ := open(t)
 	reader := madeKey(t, q, "reader", testRoot(t, q).ID, policy.Spec{Allow: lines("read", "createAgent")})
 	add := func(id string, spec policy.Spec) error {
-		_, err := q.AddAgent(id, json.RawMessage(`{"id":"`+id+`"}`), spec, agentrow.Change{Asker: byRef(reader.ID), Keys: []string{id}}, nil)
+		_, err := q.AddAgent(id, json.RawMessage(`{"id":"`+id+`"}`), spec, agentrow.Change{Asker: byRef(reader.ID), Keys: []string{id}})
 		return err
 	}
 	var gap *policy.Gap
@@ -453,7 +453,7 @@ func TestMadeBelow(t *testing.T) {
 	a := madeKey(t, q, "a", root.ID, policy.Spec{})
 	b := madeKey(t, q, "b", a.ID, policy.Spec{})
 	other := madeKey(t, q, "other", root.ID, policy.Spec{})
-	if _, err := q.AddAgent("a_below", json.RawMessage(`{"id":"a_below"}`), policy.Spec{}, agentrow.Change{Asker: byRef(b.ID), Keys: []string{"a_below"}}, nil); err != nil {
+	if _, err := q.AddAgent("a_below", json.RawMessage(`{"id":"a_below"}`), policy.Spec{}, agentrow.Change{Asker: byRef(b.ID), Keys: []string{"a_below"}}); err != nil {
 		t.Fatal(err)
 	}
 	turn := func(agent, folder string) Job {

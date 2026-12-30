@@ -101,8 +101,8 @@ func (x *xproc) leaveAsEarlier(left *leftByEarlier) {
 		for _, id := range left.beforeLogin {
 			_, saved = agentstest.SavedBefore(t, q, saved, id)
 		}
-		for _, id := range left.boxed {
-			_, saved = agentstest.SavedBoxed(t, q, saved, id, "")
+		for i, id := range left.boxed { // the box, then the asker's
+			_, saved = agentstest.SavedBoxed(t, q, saved, id, []string{"", "asker"}[i%2])
 		}
 		for _, f := range left.byHand {
 			a, err := saved.Create(f)

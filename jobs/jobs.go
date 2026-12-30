@@ -246,7 +246,7 @@ const (
 // for none (queue.Spec.AgentBox); a runner of 19 runs every such turn with no
 // wall. So a runner's wall report says in_place (queue.WallReport.InPlace), and
 // control hands a turn in the box in the folder as it is to no runner that
-// does not say it (queue's wallTake). A runner of 20 also makes its turns' calls
+// does not say it. A runner of 20 also makes its turns' calls
 // of a server on its own machine (localcall.go): an attempt's heartbeat answer
 // names them (local_calls), and the runner reads each and posts its answer; an
 // older one's next heartbeat ends such a call, with why. Control still takes
@@ -266,7 +266,7 @@ const (
 // whose home is its own never runs on the person's login (run's setUpAgentHome,
 // #852). One of 22 lends it, and reads a home that links the person's login file
 // as signed in, so control took no runner before 23. 24: a job
-// of a boxed scratch (queue.Spec.ScratchBoxed) runs in the box whatever it asks,
+// of a boxed scratch runs in the box whatever it asks,
 // a person's command too, in a wall started in its own folder, which lifts
 // srt's guard of git's names from the scratch (run.Request.BoxedScratch). One
 // of 23 would run that command with no box, and a turn with no box in a scratch

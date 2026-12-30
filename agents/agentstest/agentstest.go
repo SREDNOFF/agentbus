@@ -77,28 +77,33 @@ func SavedBefore(t testing.TB, b agents.Backend, s *agents.Store, id ids.AgentID
 }
 
 // SavedBoxed makes the saved agent id of s, in b, one a release before 0.7.9
-// saved with box word: "" for the box, or asker. It answers the agents read
-// again from b, as a start of control reads them.
-func SavedBoxed(t testing.TB, b agents.Backend, s *agents.Store, id ids.AgentID, word string) (agents.Agent, *agents.Store) {
+// saved with box word: "" for the box, asker or none. It answers the agents read
+// again from b, as a start of control reads them, and the row as it was written.
+func SavedBoxed(t testing.TB, b agents.Backend, s *agents.Store, id ids.AgentID, word string) (row json.RawMessage, again *agents.Store) {
 	t.Helper()
 	ag, err := s.Get(id)
 	if err != nil {
 		t.Fatalf("agentstest: %v", err)
 	}
-	ag.Box = word
 	data, err := json.Marshal(ag)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := b.SetAgent(string(id), data, agentrow.Change{Keys: []string{string(id) + ".box"}}); err != nil {
+	var fields map[string]any
+	if err := json.Unmarshal(data, &fields); err != nil {
+		t.Fatal(err)
+	}
+	if word != "" { // such a release left an empty one out
+		fields["box"] = word
+	}
+	if row, err = json.Marshal(fields); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.SetAgent(string(id), row, agentrow.Change{Keys: []string{string(id) + ".box"}}); err != nil {
 		t.Fatalf("agentstest: the agent could not be saved with box %q: %v", word, err)
 	}
-	again, err := agents.Open(b, ag.Owner, nil)
-	if err != nil {
+	if again, err = agents.Open(b, ag.Owner, nil); err != nil {
 		t.Fatalf("agentstest: the agents could not be read again: %v", err)
 	}
-	if ag, err = again.Get(id); err != nil || ag.Box != word {
-		t.Fatalf("agentstest: read again: %+v %v, want box %q", ag, err, word)
-	}
-	return ag, again
+	return row, again
 }

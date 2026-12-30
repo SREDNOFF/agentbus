@@ -42,7 +42,6 @@ type SavedAgent struct {
 	Policy      *policy.Spec      `json:"policy,omitempty" doc:"On the reply to a create: the lines its key holds, sent or its package's. GET /api/v0/keys/{key_id} reads them later."`
 	From        *event.PackageRef `json:"from,omitempty" doc:"The package the agent was made from: its name, its version and what that version needs of a machine, kept as made and read-only, with source file when the package's text came with the create. Absent for an agent made without one, as releases before 0.7.8 made some. The agent's own fields say how its turns run, and from.needs where they may."`
 	Mode        string            `json:"mode" doc:"Where the agent's edits land: direct (where it is pointed, the folder as it is too), or copy, which only an agent saved before 0.7.7 has. Set when the agent is created, and fixed after. In a session with no folder it changes nothing. What it may do is its key's lines' to say (key_id). A copy agent is refused on a folder with 409. Whoever opens a session never picks it."`
-	Box         string            `json:"box,omitempty" doc:"none, for every agent: its turns run without the box, a wall AgentBus built round a turn before 0.7.9. What limits an agent is the machine it runs on, and what its key may do on control. The field goes in 1.0."`
 	Home        string            `json:"home" doc:"Whose setup the agent's harness reads: person (the person's own config folder, as before) or agent (a config folder of the agent's own on each machine that runs it, kept across its sessions). An agent with home agent made from 0.7.8 on has login, which says the login its turns use, and a home that holds nothing of yours: only its own memory files and no home_files. Claude Code there loads no MCP server but AgentBus's tools, none of a folder's .mcp.json; Codex and agy still load what the folder's own files name. Add an integration for a server it needs. The folder's own CLAUDE.md, AGENTS.md and .claude files still load. One saved before 0.7.8 has no login: on access subscription its turns run on a login of the home's own or end failed with the line that logs it in, and never use your own. Set when the agent is created, and fixed after."`
 	Login       string            `json:"login,omitempty" doc:"For an agent whose home is its own, made from 0.7.8 on: which login its turns use, read-only. machine: the tool's own login on the machine that runs the turn, the one its user logged in there, with the tool's settings in the agent's home (Claude Code). If the tool is not logged in there, the turn ends failed, naming the tool and the machine. home: a login kept in the agent's home on each machine, which you log in there (Codex and agy; GET /api/v0/runners lists each home's line under logins). none: a key, with no login of the tool's; the turn never uses one of the machine's. Set from harness and access when the agent is made, and again when an edit changes either. Absent: an agent saved before 0.7.8, whose turns run as they always did; it never gets one."`
 	Memory      map[string]string `json:"memory,omitempty" doc:"The agent's memory files, path to text, written into its home on each machine under the tool's config folder at its next turn there. Each file is given once to each home, and again only under another tool's config folder when the agent's harness changes, or in a home made anew: from then on it is the agent's, and AgentBus never overwrites it, writes it again or removes it. Only an agent with login has them. Absent: none."`
@@ -51,7 +50,7 @@ type SavedAgent struct {
 	NeedsNote   string            `json:"needs_note,omitempty" doc:"For an agent made from an older version of its package, when the package now needs a system or a version of something and the agent is not held to it: what it needs now, and how to be held to it. One sentence or two of at most 300 bytes for a person. Absent otherwise."`
 	Created     time.Time         `json:"created"`
 	Updated     time.Time         `json:"updated"`
-	Warnings    []string          `json:"warnings,omitempty" doc:"On the reply to a create: what in its key's policy matches nothing now, and that the key does not allow running without the box, which stops no agent. On the reply to a rename: the policy lines that name the agent by its old name, and so match nothing now. On either, when the request names box: that it is not used."`
+	Warnings    []string          `json:"warnings,omitempty" doc:"On the reply to a create: what in its key's policy matches nothing now. On the reply to a rename: the policy lines that name the agent by its old name, and so match nothing now."`
 }
 
 // AgentRequest is the body of PUT /api/v0/agents/{id}. Leaving mode out, or
@@ -82,10 +81,10 @@ type newAgentBody struct {
 const (
 	noAgents    = "this service keeps no saved agents"
 	noAgent     = "no such agent"
-	badNewAgent = "the body must be one JSON object with from, a package's name, or file, a package's text, and optionally with, the package's inputs, and name, description, access, model, key_env, mode, box, home, memory and policy"
+	badNewAgent = "the body must be one JSON object with from, a package's name, or file, a package's text, and optionally with, the package's inputs, and name, description, access, model, key_env, mode, home, memory and policy"
 	noPackageIn = `name the package to make the agent from, such as {"from": {"package": "claude"}}; GET /api/v0/packages?kind=agent lists them. For a package of your own, send its text in file`
 	twoPackages = "send from, a package's name, or file, a package's text, not both"
-	badAgent    = "the body must be one JSON object with name, harness and access, and optionally model, key_env, description, mode and box"
+	badAgent    = "the body must be one JSON object with name, harness and access, and optionally model, key_env, description and mode"
 	tooManyAgs  = "too many agents; remove some first"
 )
 
@@ -94,7 +93,7 @@ func (a *API) saved(c *caller, ag agents.Agent, found func() (machinesNow, error
 	list, note := a.needsOfAgent(ag)
 	_, why := a.needsNow(c, packages.Package{Needs: &packages.Needs{Runner: list}}, nil, found)
 	return SavedAgent{Ready: why == "", Why: why, NeedsNote: note, ID: ag.ID, Name: ag.Name, Description: ag.Description, Owner: ag.Owner, Harness: ag.Harness, Access: ag.Access, Model: ag.Model,
-		KeyEnv: ag.KeyEnv, KeyID: ag.KeyID, From: ag.From, Mode: ag.Mode, Box: policy.BoxNone, Home: ag.Home, Login: ag.Login, Memory: ag.Memory, Created: ag.Created, Updated: ag.Updated}
+		KeyEnv: ag.KeyEnv, KeyID: ag.KeyID, From: ag.From, Mode: ag.Mode, Home: ag.Home, Login: ag.Login, Memory: ag.Memory, Created: ag.Created, Updated: ag.Updated}
 }
 
 func (a *API) listSaved(w http.ResponseWriter, r *http.Request) {
@@ -260,7 +259,7 @@ func (a *API) createAgent(w http.ResponseWriter, r *http.Request, f agents.Field
 	if !callerOf(r).decide(a, w, "createAgent", policy.Named(policy.Agent, strings.TrimSpace(f.Name))) {
 		return
 	}
-	ag, err := a.agentsAs(r).CreateFrom(f, from, lines, nil)
+	ag, err := a.agentsAs(r).CreateFrom(f, from, lines)
 	var gap *policy.Gap
 	if errors.As(err, &gap) {
 		a.refuse(w, callerOf(r), policy.Ask{Action: "createAgent", On: policy.Named(policy.Agent, strings.TrimSpace(f.Name))}, policy.Decision{Rule: gap.Error()})
@@ -271,25 +270,13 @@ func (a *API) createAgent(w http.ResponseWriter, r *http.Request, f agents.Field
 	}
 	out := a.saved(callerOf(r), ag, a.onRunners())
 	out.Policy = &lines
-	out.Warnings = append(append(lines.Warnings(a.existsFor(callerOf(r))), a.boxOfAgent(ag)...), boxSaid(f.Box)...)
+	out.Warnings = lines.Warnings(a.existsFor(callerOf(r)))
 	writeJSON(w, http.StatusCreated, out)
-}
-
-// boxNotUsed is what a reply says of a box its request named.
-const boxNotUsed = "box: AgentBus takes this field and does not use it: every agent runs without the box since 0.7.9. Leave it out; 1.0 will refuse it"
-
-// boxSaid warns of a box a request named, whatever the word; nil for
-// one left out.
-func boxSaid(box *string) []string {
-	if box == nil {
-		return nil
-	}
-	return []string{boxNotUsed}
 }
 
 // newAgentKeys are the JSON names of NewAgent's fields.
 var newAgentKeys = map[string]bool{"name": true, "description": true, "harness": true, "access": true, "model": true,
-	"key_env": true, "mode": true, "box": true, "home": true, "memory": true, "from": true, "with": true, "policy": true, "file": true}
+	"key_env": true, "mode": true, "home": true, "memory": true, "from": true, "with": true, "policy": true, "file": true}
 
 // over is base with every field the body sent laid over it, by its JSON
 // name in sent: a body's field wins over the package's, an empty string
@@ -318,9 +305,6 @@ func over(base, body agents.Fields, sent map[string]json.RawMessage) agents.Fiel
 	}
 	if given("mode") {
 		out.Mode = body.Mode
-	}
-	if given("box") {
-		out.Box = body.Box
 	}
 	if given("home") {
 		out.Home = body.Home
@@ -365,7 +349,6 @@ func (a *API) updateSaved(w http.ResponseWriter, r *http.Request, id string) {
 	if renamed {
 		out.Warnings = a.linesNaming(callerOf(r), old.Name)
 	}
-	out.Warnings = append(out.Warnings, boxSaid(f.Box)...)
 	writeJSON(w, http.StatusOK, out)
 }
 

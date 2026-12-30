@@ -115,9 +115,8 @@ the agents it may ask.
 A turn never gets an API key from AgentBus. It gets a token of its own.
 
 **What a policy is not.** It decides what goes through AgentBus's API. It does
-not hold an agent's own processes. Every agent runs without the box, also one
-whose key does not allow that: the line is kept and stops nothing. AgentBus warns
-of such a key as you change it, and as `agentbus up` starts.
+not hold an agent's own processes. A line on `box`, from before 0.7.9, is kept
+and decides nothing.
 
 In this release a line on `Model::` or `Folder::` is kept, with a warning, and
 not applied.
@@ -555,10 +554,11 @@ make one of them worse is.
 
 ### How keys are hidden in the record
 
-The record is the events and the kept model calls. AgentBus hides a key in it in
-two ways. The code is in [`redact/`](redact/redact.go).
+AgentBus never stores the credentials it handles or issues. What agents and tools
+print themselves is recorded as they print it.
 
-**Keys it handled are hidden wherever they appear.** These are:
+The record is the events and the kept model calls. These are hidden in it, by
+their exact value. The code is in [`redact/`](redact/redact.go).
 
 - credentials in a model call's headers and query, and in the reply's headers;
 - secrets in a turn's environment, by the variable's name;
@@ -568,23 +568,14 @@ A name counts when its last word is `key`, `apikey`, `token`, `secret`,
 `password`, `passwd`, `passphrase`, `authorization`, `credential`, `cookie` or
 `signature`.
 
-**Keys it never handled are hidden in error text,** by their look: the
-known prefixes of common vendors, a private key block, a password in a URL, and
-what follows a label such as `password:`, a flag such as `--token`, or `Bearer`.
-The same holds for what an integration's tool answers. Where an answer
-is JSON, a label hides to the end of the string it stands in, or the value of
-the field it names, so the rest of a list stays. A string that ends with the
-label, and a field's name that holds one with more after it, hide all that
-follows.
-Ordinary ids, hashes and blockchain addresses are left as they are.
-
 What this does not cover:
 
 - **Calls that go around the gateway.** The network is open, so a program an
   agent runs can call a model vendor on its own. AgentBus does not see that
   call.
-- **A key AgentBus never handled stays in the conversation.** If an agent prints
-  your `.env`, those values are in the record.
+- **A key AgentBus never handled.** If an agent prints your `.env`, those values
+  are in the record, in an error as in the conversation. Keep secrets an agent
+  should not see off its machine.
 - **Short values.** One from the environment is not hidden when it is under 16
   characters, is only digits, or is only small letters and `.` `_` `:` `/` `-`.
   One from a credential header or query is hidden from 8 characters, and up to
@@ -593,8 +584,7 @@ What this does not cover:
 - **Values over 8 KiB, or with a space in them.**
 - **Other encodings.** A key in base64 or in URL escapes is not found in text.
   JSON escapes are read, also for JSON inside a JSON string, up to eight levels
-  deep. A key AgentBus knows only by its look may not be found when it is
-  written with escapes.
+  deep.
 - **Forgotten values.** Each process remembers up to 1 MB of values and drops
   the oldest. It keeps AgentBus's own keys, stored keys, and the secrets of
   turns that are running. The token of a machine you have not approved yet can

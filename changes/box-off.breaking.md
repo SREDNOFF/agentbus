@@ -4,6 +4,14 @@
   It can then read and change what your user account can on its machine. Before
   you update, look at the agents you kept in the box on purpose: move them to a
   machine that holds nothing they may not reach, or remove them.
-- **A key that does not allow running without the box stops no agent any more.**
-  Before, each such turn ended failed. Now the agent runs, and AgentBus warns:
-  in the reply that makes or changes the key, and as `agentbus up` starts.
+- **An agent has no `box` setting any more.** `POST` and `PUT /api/v0/agents`
+  refuse a request that sends it, with 400, whatever its value: leave it out. No
+  reply has it. An agent you saved with one still loads and runs.
+- **`box` is no word of a key's policy any more.** No key can stop an agent for
+  running without the box. Before, each such turn ended failed. Now the agent
+  runs. A key or a package that names `box` still loads. That line matches
+  nothing, and `except: ["box"]` skips nothing. A new line that names it is saved
+  with a warning. Nothing else a key allows or forbids changes.
+- **If you go back to 0.7.8, look at your agents' box.** An agent you made or
+  changed on 0.7.9 has no box setting, and 0.7.8 runs it in the box. Set
+  `"box": "none"` on it there to run it as before.

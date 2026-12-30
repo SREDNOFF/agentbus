@@ -117,7 +117,7 @@ func TestTheRefusalsShape(t *testing.T) {
 	jobTurnTokens(e)
 	mid := keyWith(t, e, token, "mid", `"policy":{"forbid":[{"action":"startTurn","on":"Agent::Poster"}]}`)
 	low := keyWith(t, e, mid.Key, "low", "")
-	saveAgentBody(t, e, `{"name":"Poster","harness":"claude","access":"subscription","mode":"direct","box":"none"}`)
+	saveAgentBody(t, e, `{"name":"Poster","harness":"claude","access":"subscription","mode":"direct"}`)
 	drafter := saveWorker(t, e, `{"name":"Drafter","harness":"claude","access":"subscription","mode":"direct"}`).ID
 	sess := e.newSession(t, t.TempDir(), false)
 	root := low.Inherits[1]
@@ -374,8 +374,8 @@ func TestTheAgentsKeyDecides(t *testing.T) {
 	e := newJobsEnv(t)
 	withAgents(t, e)
 	jobTurnTokens(e)
-	lead := saveAgentBody(t, e, `{"name":"Lead","harness":"claude","access":"subscription","mode":"direct","box":"none"}`)
-	reader := saveAgentBody(t, e, `{"name":"Reader","harness":"claude","access":"subscription","mode":"direct","box":"none","policy":{"allow":[{"action":"read"}]}}`)
+	lead := saveAgentBody(t, e, `{"name":"Lead","harness":"claude","access":"subscription","mode":"direct"}`)
+	reader := saveAgentBody(t, e, `{"name":"Reader","harness":"claude","access":"subscription","mode":"direct","policy":{"allow":[{"action":"read"}]}}`)
 	narrow := keyWith(t, e, token, "narrow", `"policy":{"allow":[{"action":"startTurn","on":"Agent::Lead"}]}`)
 	sess := func() string { return e.newSession(t, t.TempDir(), false) }
 
@@ -436,8 +436,8 @@ func TestAnAgentIsMadeWithItsLines(t *testing.T) {
 	}
 	code, raw := post(maker.Key, `{"allow":[{"action":"read","on":"Agent::Nobody"}]}`)
 	var a SavedAgent
-	if code != http.StatusCreated || json.Unmarshal([]byte(raw), &a) != nil || len(a.Warnings) != 2 || !strings.HasPrefix(a.Warnings[0], "allow[0].on: ") || !strings.HasPrefix(a.Warnings[1], "box: the key does not allow ") {
-		t.Fatalf("a line on an agent that is not there: %d %s, want 201, and a warning of it and of the box", code, raw)
+	if code != http.StatusCreated || json.Unmarshal([]byte(raw), &a) != nil || len(a.Warnings) != 1 || !strings.HasPrefix(a.Warnings[0], "allow[0].on: ") {
+		t.Fatalf("a line on an agent that is not there: %d %s, want 201, and a warning of it", code, raw)
 	}
 	_, raw = with(t, e, token, "GET", "/api/v0/keys/"+a.KeyID, "")
 	var k KeyView
@@ -460,7 +460,7 @@ func TestARunningTurnKeepsItsLines(t *testing.T) {
 	e := newJobsEnv(t)
 	withAgents(t, e)
 	jobTurnTokens(e)
-	lead := saveAgentBody(t, e, `{"name":"Lead","harness":"claude","access":"subscription","mode":"direct","box":"none"}`)
+	lead := saveAgentBody(t, e, `{"name":"Lead","harness":"claude","access":"subscription","mode":"direct"}`)
 	own := agentKeyID(t, e, lead)
 	sess := e.newSession(t, t.TempDir(), false)
 	turn := startTurnOf(t, e, sess, lead)
@@ -768,7 +768,7 @@ func TestWhatAKeyMadeInTwoGroups(t *testing.T) {
 	e := newJobsEnv(t)
 	withAgents(t, e)
 	jobTurnTokens(e)
-	lead := saveAgentBody(t, e, `{"name":"Lead","harness":"claude","access":"subscription","mode":"direct","box":"none"}`)
+	lead := saveAgentBody(t, e, `{"name":"Lead","harness":"claude","access":"subscription","mode":"direct"}`)
 	s1, s2, s3 := e.newSession(t, t.TempDir(), false), e.newSession(t, t.TempDir(), false), e.newSession(t, t.TempDir(), false)
 	k := keyWith(t, e, token, "leaked", "")
 	t1, t2 := startTurnAs(t, e, k.Key, s1, lead), startTurnAs(t, e, k.Key, s2, lead)

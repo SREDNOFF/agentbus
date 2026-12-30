@@ -495,7 +495,7 @@ func TestAContinuedTurnHasNoBox(t *testing.T) {
 		}
 		first := e.run(t, agentFailed, func(j queue.Job) { e.call(t, j, 1, 502, gateway.Unreached) })
 		next := e.queued(t, first.Session)
-		if len(next) != 1 || next[0].Spec.AgentBox != "none" || next[0].Spec.Wall != "" {
+		if len(next) != 1 || next[0].Spec.AgentBox != "none" {
 			t.Errorf("%+v: %d queued, %+v", c, len(next), next)
 		}
 	}

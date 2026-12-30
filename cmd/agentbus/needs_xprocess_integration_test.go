@@ -41,7 +41,7 @@ func TestXProcAMissingNeedsHowEndsTheTurn(t *testing.T) {
 		t.Fatalf("the label: %d %s", code, raw)
 	}
 	for name, want := range map[string]string{"told": how, "plain": "Install the Codex CLI (npm install -g @openai/codex)"} {
-		code, raw := x.post("/api/v0/agents", map[string]any{"home": "person", "box": "none", "from": map[string]any{"package": name}})
+		code, raw := x.post("/api/v0/agents", map[string]any{"home": "person", "from": map[string]any{"package": name}})
 		var ag struct {
 			ID    string `json:"id"`
 			Ready bool   `json:"ready"`
@@ -95,7 +95,6 @@ func TestXProcATurnWaitsForTheMachineItsPackageNeeds(t *testing.T) {
 	}
 	agent := func(body map[string]any) string {
 		t.Helper()
-		body["box"] = "none"
 		code, raw := x.post("/api/v0/agents", packagestest.Fields(body))
 		var ag struct {
 			ID string `json:"id"`
@@ -158,7 +157,7 @@ func TestXProcAnAgentFromAFileRunsWhereItsNeedsAre(t *testing.T) {
 		t.Helper()
 		file := "package: " + pkg + "\nkind: agent\nversion: 9\ntitle: T\ndescription: Made up.\nneeds: {runner: [" + needs + "]}\n" +
 			"spec: {name: My " + pkg + ", harness: " + pkg + ", access: subscription, mode: direct}\n"
-		code, raw := x.post("/api/v0/agents", map[string]any{"file": file, "home": "person", "box": "none"})
+		code, raw := x.post("/api/v0/agents", map[string]any{"file": file, "home": "person"})
 		var ag struct {
 			ID   string `json:"id"`
 			From struct {
