@@ -14,7 +14,7 @@ file or a web page it reads. AgentBus protects these things from that agent,
 from other users of the machine, and from callers with no key:
 
 - **Control of AgentBus.** Nobody can read your work or act through the API
-  without a key, a turn's own token or the token of a machine you approved. What
+  without a key, a turn's own token or the token of a machine you let in. What
   a turn may do is what the lines on its agent's key allow.
 - **The keys and tokens you store.** AgentBus adds them to a call itself. The
   agent gets a stand-in for a model key, and nothing for an integration's token.
@@ -438,7 +438,11 @@ token, which never goes to the service.
 **The network.** AgentBus listens on this machine only, unless you start it with
 another `-listen` address. Then the API key guards the API. The paths that lead
 to vendors still answer callers on the same machine only. A machine that joins
-takes no work until you approve it with the code it shows.
+takes no work until you approve it with the code it shows, or it brings a join
+code made ahead with a key that may approve a machine. Whoever holds a join code
+can add one machine with it, once, for 10 minutes, and nobody sees that machine
+first. So give it only to the machine it is for. It never signs anyone in, and
+it does not replace a machine control knows unless it was made for that one.
 
 ## What an agent can reach on its machine
 
