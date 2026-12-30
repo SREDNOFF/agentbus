@@ -30,8 +30,8 @@ func TestInstallSaysUpOpenNext(t *testing.T) {
 	}
 }
 
-// The one install.sh serves every version a person asks for: a release before
-// 0.7.9 may build the box, so it still gets the AppArmor profile, or the command
+// The one install.sh serves every version a person asks for: a release up to
+// 0.7.8 may build the box, so it still gets the AppArmor profile, or the command
 // for it. A later one hears nothing of it.
 func TestInstallSetsUpTheBoxOfAnOlderRelease(t *testing.T) {
 	t.Parallel()
@@ -39,18 +39,14 @@ func TestInstallSetsUpTheBoxOfAnOlderRelease(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, fn, _ := strings.Cut(string(b), "\nold_box() {")
-	fn, _, ok := strings.Cut(fn, "\n}\n")
-	if !ok {
-		t.Fatal("install.sh has no old_box")
-	}
+	fn := shFunc(t, string(b), "old_release") + shFunc(t, string(b), "old_box")
 	run := func(version, uid, answer, needs string) string {
 		cmd := exec.Command("sh", "-euc", `say() { printf '%s\n' "$*"; }
 needs_apparmor() { `+needs+`; }
 id() { echo `+uid+`; }
 install_apparmor() { say "profile for $1"; exit 1; }
 repo=r version=`+version+`
-old_box() {`+fn+"\n}\nold_box /b/agentbus; echo went on")
+`+fn+"old_box /b/agentbus; echo went on")
 		cmd.Env = append(ownEnv(t).Environ(), "AGENTBUS_APPARMOR="+answer)
 		out, err := cmd.CombinedOutput()
 		if err != nil {
@@ -77,4 +73,16 @@ old_box() {`+fn+"\n}\nold_box /b/agentbus; echo went on")
 			t.Errorf("%s: %q", v, got)
 		}
 	}
+}
+
+// shFunc is install.sh's function name, from its line "name() {" to its
+// closing "}" line, with both.
+func shFunc(t *testing.T, sh, name string) string {
+	t.Helper()
+	_, fn, ok := strings.Cut(sh, "\n"+name+"() {")
+	fn, _, ok2 := strings.Cut(fn, "\n}\n")
+	if !ok || !ok2 {
+		t.Fatalf("install.sh has no %s", name)
+	}
+	return name + "() {" + fn + "\n}\n"
 }

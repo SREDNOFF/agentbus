@@ -115,7 +115,7 @@ type ToolCall struct {
 	InputCut    bool            `json:"input_left_out,omitempty" doc:"The input is over 4 KiB: GET /api/v0/sessions/{id}/events?turn={turn} has it whole."`
 	Commands    []string        `json:"commands,omitempty" doc:"The shell commands the call runs, when it runs any."`
 	Error       *bool           `json:"error,omitempty" doc:"From the call's tool.completed. Absent until it came, or when the vendor did not say."`
-	Outside     bool            `json:"outside,omitempty" doc:"True: a file tool's call that names a path outside the turn's folders, as its tool.outside says. Nothing was refused. Absent otherwise, and before 0.7.9."`
+	Outside     bool            `json:"outside,omitempty" doc:"True: a file tool's call that names a path outside the turn's folders, as its tool.outside says. Nothing was refused. Absent otherwise, and before 0.8."`
 	RefusedRule string          `json:"refused_rule,omitempty" doc:"The harness's replacement the gateway refused the call by, such as Bash run_in_background=true -> run_command. On a turn from before 0.7.4 it can be a forbid entry of the permission rules."`
 }
 

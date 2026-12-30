@@ -16,7 +16,7 @@ import (
 )
 
 // A turn's private temp folder (his decision 2026-12-21, roadmap 0.7.1 item
-// 3): a turn in the box's first, and every turn's since 0.7.9 (#944). Its TMPDIR
+// 3): a turn in the box's first, and every turn's since 0.8 (#944). Its TMPDIR
 // is a short path of the turn's own:
 //
 //	/tmp/ab-<uid>/<runner>/<turn>/

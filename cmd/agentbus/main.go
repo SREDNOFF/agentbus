@@ -1131,7 +1131,7 @@ func start(c config) (*service, error) {
 		tempRoot := engine.TurnTempRoot(c.getenvOr())
 		eng, err = engine.New(engine.Config{Store: st, History: engineHistory, RunnerName: runnerName, BaseURL: baseURL, UserHome: c.userHome, ReplayBase: replayBase, AgentName: agentName, Homes: homes, HomesMade: filepath.Join(c.home, homesMadeDir), AgentHomes: agentHomesIn(c.work), Personal: c.builtin != nil,
 			TreeDir: filepath.Join(c.home, treesDir), ToolsFiles: filepath.Join(c.home, toolsFilesDir),
-			TurnTempRoot: tempRoot, TurnTempOwner: c.home, KeychainHas: engine.KeychainHas, Settings: cfgStore, Protect: protect, Wire: runWire(c.getenv, c.environ, c.lookPath, versions.read), RunGrace: c.runGrace, DoneGrace: c.doneGrace, Logf: svcLog.Printf,
+			TurnTempRoot: tempRoot, TurnTempOwner: c.home, Settings: cfgStore, Protect: protect, Wire: runWire(c.getenv, c.environ, c.lookPath, versions.read), RunGrace: c.runGrace, DoneGrace: c.doneGrace, Logf: svcLog.Printf,
 			RunLog: func(session string, data []byte) {
 				// The session id is the service's own hex, so it is a plain
 				// file name.
@@ -1944,8 +1944,8 @@ const treesDir = "trees"
 
 // homesMadeDir is where, in its state folder, the runner records each
 // session's home it made (run.Config.HomesMade), and in its agents folder
-// each agent's home. A walled turn's wall hides
-// the state folder whole, so no turn can record a home it made.
+// each agent's home. Up to 0.7.8 a turn in the box could not write the state
+// folder; since 0.8 an agent runs as the runner's user and can.
 const homesMadeDir = "homes-made"
 
 // getenvOr is c.getenv, or the process's own environment.

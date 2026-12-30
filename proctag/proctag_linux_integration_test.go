@@ -52,7 +52,7 @@ func TestStopsAProcessWhoseMainThreadEnded(t *testing.T) {
 }
 
 // A process an AgentBus of 0.7.8 left running in its runner's user namespace
-// is found by its tag and stopped from outside it, as a runner of 0.7.9,
+// is found by its tag and stopped from outside it, as a runner of 0.8,
 // which makes no namespace, reads the machine's processes. A runner of 0.7.8
 // made one at each start (CLONE_NEWUSER with the person's own id mapped, as
 // here), and its turns' processes stayed in it once the runner had gone: the

@@ -79,8 +79,8 @@ type builtinRunner struct {
 }
 
 // builtinConfig is the config of up's built-in runner, for control at server:
-// a runner in the runner's own folder root (its real path), hiding up's data
-// folder from its walled turns.
+// a runner in the runner's own folder root (its real path), told of up's data
+// folder (-hide), so a turn in a folder that holds it keeps its tool's limits.
 func (c config) builtinConfig(root, server, enroll, build string) config {
 	rc := c
 	rc.mode, rc.server = modeRunner, server

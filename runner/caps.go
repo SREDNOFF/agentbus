@@ -35,8 +35,8 @@ import (
 )
 
 // caps is what the runner can report now. harnesses is nil before a probe.
-// It reports no wall (queue.Capabilities.Wall), so control sends it no walled
-// job.
+// It reports no wall (queue.Capabilities.Wall): no turn runs in one since
+// 0.8.
 func (r *Runner) caps(harnesses []harness.Report) *queue.Capabilities {
 	// What each harness's own models cache held at its latest read: after a
 	// turn, or in this machine's home on a probe (run.Engine.ReadOwnModels).
@@ -339,7 +339,7 @@ func (r *Runner) probeNow() {
 }
 
 // beat sends the runner's heartbeat now, with its last probes: after each
-// probe, and from the wall loop or a folder job that registered a folder, so
+// probe, and from another loop or a folder job that registered a folder, so
 // GET /api/v0/folders lists it before the job ends without waiting for a
 // probe.
 //
@@ -347,10 +347,11 @@ func (r *Runner) probeNow() {
 // probed, whichever loop sends it, and no other is: control stamps the
 // report reported on it, and reads the rows' age from such beats alone, so a
 // stuck probe's rows go stale whatever else is sent (found in review
-// 2026-12-02: a wall report every 5 intervals made them read fresh again).
+// 2026-12-02: the wall's report, up to 0.7.8, every 5 intervals made them
+// read fresh again).
 // One owner of "this probe reached control" (probes against sentProbe, read
 // under beatMu) makes a probe's rows land once: before it, the probe loop's
-// beat alone was marked probed, so a wall beat that came between a probe and
+// beat alone was marked probed, so another beat that came between a probe and
 // that beat sent its rows unprobed (control held rows with no reported_at,
 // and recorded runner.reported), and the probe loop's beat then stamped the
 // same report reported (a second runner.reported; found in review

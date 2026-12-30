@@ -24,7 +24,7 @@ package main
 // It offers one action: POST /code, a new one-time sign-in code and the
 // link with it. Everything else on it is refused.
 //
-// Why the proof: until 0.7.9 a turn in the box could connect to any Unix socket
+// Why the proof: until 0.8 a turn in the box could connect to any Unix socket
 // but could not read the data folder. No turn runs in the box now. An agent on
 // this machine runs as the person's user and can read the proof, as it can the
 // rest of the folder (SECURITY.md, "What AgentBus does not protect").
