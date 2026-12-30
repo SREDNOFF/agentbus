@@ -154,7 +154,7 @@ type Config struct {
 	// ProbeHold, for tests only, holds each CLI probe's beat, after its rows
 	// are the runner's own and before the probe loop beats, until something
 	// is at this path, or the runner stops (AGENTBUS_TEST_PROBE_HOLD). The
-	// wall loop and the folder jobs beat in that moment as they would in a
+	// other loops and the folder jobs beat in that moment as they would in a
 	// real race with the probe's beat.
 	ProbeHold string
 	// StopWait bounds how long a runner waits for a stopped turn to end

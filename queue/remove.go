@@ -247,8 +247,9 @@ func (q *Queue) machineOfCopy(team string, ws ids.WorkspaceID) (string, error) {
 }
 
 // ranOn are the machines a turn of r's session was taken on, or one that may
-// hold something of r's agent: a turn in its own home, or a turn in the box
-// that acted with its key, a command it handed over too, which used its cache.
+// hold something of r's agent: a turn in its own home, or a turn in the box,
+// before 0.8, that acted with its key, a command it handed over too, which
+// used its cache.
 func (q *Queue) ranOn(team string, r Removal) ([]string, error) {
 	where, args := `j.session = ?`, []any{team, r.Session}
 	if r.Agent != "" {

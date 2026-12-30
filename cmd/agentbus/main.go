@@ -1944,8 +1944,8 @@ const treesDir = "trees"
 
 // homesMadeDir is where, in its state folder, the runner records each
 // session's home it made (run.Config.HomesMade), and in its agents folder
-// each agent's home. A walled turn's wall hides
-// the state folder whole, so no turn can record a home it made.
+// each agent's home. Up to 0.7.8 a turn in the box could not write the state
+// folder; since 0.8 an agent runs as the runner's user and can.
 const homesMadeDir = "homes-made"
 
 // getenvOr is c.getenv, or the process's own environment.

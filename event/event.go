@@ -75,9 +75,10 @@ const (
 	// runner knows the folders' real paths (run.Engine FileCalls); the call's own
 	// tool.requested is recorded as any other's.
 	ToolOutside Kind = "tool.outside"
-	// WallRefused: a turn's wall refused a write (macOS only for now), or a
-	// tool call of a turn in the box read the system's words for a refusal
-	// (Refused.Unconfirmed). ToolID names the call, where it is known.
+	// WallRefused, before 0.8: a turn's wall refused a write (macOS only), or
+	// a tool call of a turn in the box read the system's words for a refusal
+	// (Refused.Unconfirmed). ToolID names the call, where it is known. No
+	// turn writes one now; control still takes one from a runner of 0.7.8.
 	WallRefused Kind = "wall.refused"
 	// RecordLeftOut: an event of a turn too big for control's record took
 	// its place there (LeftOut names it).
@@ -985,7 +986,7 @@ type Event struct {
 	// for the agent: what the run's own processes used (run.ResourcesOf).
 	// Nil when no runner had the agent's process state, as for a run whose
 	// runner was lost or that never started: unknown, never zero.
-	Resources *Resources `json:"resources,omitempty" doc:"On a run's run.ended, written by its runner once its agent exited: the CPU time and peak memory of the agent's own processes, as the runner's OS reports them for the agent's process and the processes under it that ended and were waited for before it exited. Not counted: a process still running when the agent exited (AgentBus ends those then), one whose parent never waited for it, and commands run for the turn with run_command, which are jobs of their own. In a Copy or Sandbox wall the wall's own launcher (Node and the sandbox program) is among the processes counted, so peak memory can be the launcher's. On Linux the runner and its agents run in a user namespace of their own, which does not change these counts. Absent when no runner had the agent's process state, as for a run whose runner was lost: unknown, never zero. Recorded only: no limit, schedule or placement reads it."`
+	Resources *Resources `json:"resources,omitempty" doc:"On a run's run.ended, written by its runner once its agent exited: the CPU time and peak memory of the agent's own processes, as the runner's OS reports them for the agent's process and the processes under it that ended and were waited for before it exited. Not counted: a process still running when the agent exited (AgentBus ends those then), one whose parent never waited for it, and commands run for the turn with run_command, which are jobs of their own. On a turn in the box, up to 0.7.8, the wall's own launcher (Node and the sandbox program) is among the processes counted, so peak memory can be the launcher's. Absent when no runner had the agent's process state, as for a run whose runner was lost: unknown, never zero. Recorded only: no limit, schedule or placement reads it."`
 	// Continuity, on a next turn's turn.started: how it reaches the
 	// session's earlier turns, "replay", "resume" or "transcript"; "none" on
 	// the turn.started and run.started of any turn with no model.

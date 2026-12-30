@@ -156,9 +156,10 @@ func (e *Engine) home(session string, first bool, h harness.Harness, env []strin
 
 // ownHome is session's home in Homes, and whether a turn may use it: it is
 // a folder there that this runner made, by its record in HomesMade. A Copy
-// turn's wall leaves new names in Homes writable (srt cannot allow a folder
-// inside a denied one), so a turn could make another session's home before
-// it is made, with a shell's startup file in it. One there without a record
+// turn's wall, up to 0.7.7, left new names in Homes writable, so a turn could
+// make another session's home before it was made, with a shell's startup file
+// in it. Since 0.8 an agent runs as the runner's user and can write Homes and
+// HomesMade both, so this keeps out only a folder made by other means. One there without a record
 // is removed and never used (found in review 2026-12-01), and so is one
 // whose record is a link or anything but a regular file: the runner makes
 // its records as files, so it did not make that one. With no HomesMade,

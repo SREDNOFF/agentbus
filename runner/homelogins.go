@@ -10,7 +10,7 @@ package runner
 // that agent whose home reads signed out (jobs' loginOf). It never touches a
 // home's login.
 //
-// It runs on a loop of its own, as the wall probe does, so a machine with
+// It runs on a loop of its own, so a machine with
 // many agent homes never makes the CLI probe late (harness.ProbeWorst).
 
 import (
