@@ -120,7 +120,7 @@ jobs:
       - name: srt
         run: sh tools/ci-srt.sh install "$RUNNER_TEMP/srt" >> "$GITHUB_PATH"
 
-      # install.sh's list for the wall on Linux (linux_wall_tools).
+      # What srt needs on Linux.
       - name: bwrap, socat and ripgrep
         run: |
           sudo apt-get update -q

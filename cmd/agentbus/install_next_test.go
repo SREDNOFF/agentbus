@@ -18,10 +18,8 @@ func TestInstallSaysUpOpenNext(t *testing.T) {
 		t.Fatal(err)
 	}
 	sh := string(b)
-	for _, want := range []string{`say "Next: $profiled up -open"`, `say "Next: '$quoted_bin' up -open"`} {
-		if !strings.Contains(sh, want) {
-			t.Errorf("install.sh does not end with %s", want)
-		}
+	if want := `say "Next: '$quoted_bin' up -open"`; !strings.Contains(sh, want) {
+		t.Errorf("install.sh does not end with %s", want)
 	}
 	if strings.Contains(sh, `up"`+"\n") {
 		t.Error("install.sh still says a bare up as the next step")
