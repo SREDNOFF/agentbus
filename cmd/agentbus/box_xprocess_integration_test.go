@@ -247,8 +247,8 @@ func TestXProcACommandRunsAsItsTurn(t *testing.T) {
 	}
 }
 
-// A job of a 0.7.8 control: a proxy writes each job as that control wrote one of
-// a boxed agent, with no agent_box and wall copy, on its way to a real runner. The
+// A job as a 0.7.8 control wrote one of a boxed agent, which no control a runner
+// works for sends (jobs.ProtocolVersion, 28): a proxy writes each job so, with no agent_box and wall copy, on its way to a real runner. The
 // runner builds no wall, and the turn runs.
 func TestXProcAnOlderControlsBoxedJobRunsWithNoWall(t *testing.T) {
 	t.Parallel()

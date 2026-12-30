@@ -1648,9 +1648,8 @@ func (r *Runner) request(ctx context.Context, at *attempt) run.Request {
 		// the history (run.Request.Note).
 		Note: at.localNote}
 	req.Scratch = string(sp.Scratch)
-	// No turn runs in the box (#915), whatever its job says of one: a control of
-	// 0.7.8 may still ask for it. So the engine builds no wall, and the turn uses
-	// the account's own caches.
+	// No turn runs in the box (#915), whatever its job says of one. So the engine
+	// builds no wall, and the turn uses the account's own caches.
 	// The agent's token for the API is control's, always: the engine makes
 	// none of its own (0.6.15). Its model calls carry the stand-in, not the
 	// token.

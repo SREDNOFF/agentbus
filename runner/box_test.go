@@ -9,8 +9,7 @@ import (
 )
 
 // The runner asks its engine for no wall, no cache of the agent's own and no lift of
-// a boxed scratch, whatever the job says of the box: a control of 0.7.8 may still
-// send one with the box, by saying nothing of it. It never probed for a wall, and
+// a boxed scratch, whatever the job says of the box. It never probed for a wall, and
 // needs no answer of a probe to run one.
 func TestNoTurnIsRunInTheBox(t *testing.T) {
 	r := &Runner{cfg: Config{Scratch: "/work/scratch", Caches: "/work/caches"}}

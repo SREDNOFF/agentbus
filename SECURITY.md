@@ -466,7 +466,9 @@ They are no boundary: the shell of most of these agents can write anywhere.
 
 An agent saved with the box runs without it from the first turn after control is
 updated to 0.7.9, also on a runner of 0.7.8. It keeps its id, key, sessions and
-home. Before you update, look at the agents you kept in the box on purpose. Move
+home. On a runner of 0.7.8 its tool's own limits are on until that runner is
+updated too, and a Codex agent cannot hand over commands (`run_command`)
+meanwhile. Before you update, look at the agents you kept in the box on purpose. Move
 such an agent to a machine that holds nothing it may not reach, or remove it.
 
 [Where agents work, in detail](docs/MODES_AND_AGENTS.md) says what each agent
