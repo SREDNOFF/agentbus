@@ -65,9 +65,9 @@ type Config struct {
 	// named after the session (scratch.go), beside Workdir in the runner's
 	// work folder. Empty: the runner takes no such session's turn.
 	Scratch string
-	// Caches holds each agent's build and package cache, named by the key its
-	// turns act with (cache.go), beside Workdir. Empty: a turn in the box gets
-	// none, and its tools' own places are refused.
+	// Caches holds the agents' build and package caches that turns in the
+	// box filled before 0.8, named by the key they acted with (cache.go),
+	// beside Workdir. No turn uses one now; the runner clears them.
 	Caches string
 	// Settings are the policy a turn runs under. Nil: the defaults.
 	Settings settings.Store
@@ -197,9 +197,6 @@ type Runner struct {
 	// first (holdCopy), under copiesMu.
 	copiesMu sync.Mutex
 	copies   map[workspace.CopyKey][]*copyHolder
-	// cacheUse is the turns running with each agent's cache, by the key they
-	// act with (cache.go).
-	cacheUse uses[string]
 	// agentUse is the turns running in each agent's own home, and homesMu is
 	// held for reading while the homes are probed and for writing while one
 	// is removed (removals.go).

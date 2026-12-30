@@ -198,32 +198,6 @@ func (e *Engine) RemoveHome(session string) error {
 	return removeTree(dir)
 }
 
-// linkIn links each of links, relative to realHome, into dir, a folder of
-// r: every step goes through r, so a link on the way out of r is never
-// followed. A link already there to the same file is kept; anything else at
-// that name goes first. A file realHome does not have is not linked.
-func linkIn(r *os.Root, dir, realHome string, links []string) error {
-	for _, l := range links {
-		target, rel := filepath.Join(realHome, l), filepath.Join(dir, l)
-		if _, err := os.Lstat(target); err != nil {
-			continue
-		}
-		if got, err := r.Readlink(rel); err == nil && got == target {
-			continue
-		}
-		if err := r.MkdirAll(filepath.Dir(rel), 0o700); err != nil {
-			return err
-		}
-		if err := r.RemoveAll(rel); err != nil {
-			return err
-		}
-		if err := r.Symlink(target, rel); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // removeTree is os.RemoveAll that also removes what a read-only folder
 // holds, as a module cache a turn filled has (removeIn), through an os.Root
 // on dir's parent. A link is removed, never followed.

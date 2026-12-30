@@ -268,10 +268,7 @@ type Engine struct {
 	// agentHomes gives each agent's home one owner while it is made
 	// (agenthome.go).
 	agentHomes agentHomeLocks
-	// caches gives each agent's cache one owner while a turn's start writes
-	// in it (cacheLocks).
-	caches cacheLocks
-	temps  turnTemps // the live turns' temp folders (turntemp.go)
+	temps      turnTemps // the live turns' temp folders (turntemp.go)
 }
 
 // New returns the engine. It closes every turn's hold that the service's

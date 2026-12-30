@@ -9,9 +9,9 @@ package runner
 // waiting, skipping the candidate when the lock is held, then reads again,
 // under that lock, every fact the rule rests on, and only then removes:
 //
-//   - an agent's cache: no turn that acts with its key running, held so while
-//     it goes (cacheUse), and the rule: the disk still under its target
-//     (tight), or its last use 24 h back (idle, cacheUsedAt);
+//   - an agent's cache, which no turn uses since 0.8: the rule, the disk
+//     still under its target (tight), or its last use 24 h back (idle,
+//     cacheUsedAt);
 //   - a log: the meter's lock (the lock a job's start takes, jobBegan), no
 //     job of its session running, and the rule: a rotated log with the disk
 //     under its target (tight), or a session's run log unwritten 30 days,
@@ -210,12 +210,8 @@ func (r *Runner) reclaimRecorded(ctx context.Context, c candidate) (int64, bool)
 	name := "event=" + rm.Event
 	if rm.Agent != "" {
 		// A removed agent never comes back, so there is no order to read. Its
-		// cache first: it is let go before the home is held, so no turn that
-		// waits for one holds the other.
-		if !r.reclaimAgentCache(ctx, d) {
-			done.left = true
-			return 0, false
-		}
+		// cache, which no turn uses, goes first.
+		r.reclaimAgentCache(d)
 		if !r.agentUse.remove(ctx, d.stale, rm.Agent) {
 			done.left = true
 			return 0, false

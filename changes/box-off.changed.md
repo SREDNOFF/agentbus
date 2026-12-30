@@ -9,4 +9,7 @@
   agent saved with the box runs without it but keeps its tool's own limits, and a
   Codex agent there cannot hand over commands (`run_command`).
 - **An agent uses your account's build caches.** The cache each agent had in the
-  box is cleared by its runner.
+  box, up to 1.3 GB each, is cleared by its runner a day after its last use, or
+  sooner when the disk is short, and the space comes back. 0.8 is the one
+  release that clears them: update through it, or remove the runner's
+  `work/caches` folder yourself.
