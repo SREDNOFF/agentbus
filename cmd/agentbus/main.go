@@ -161,7 +161,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	// join is the documented name (0.6.11); login, its name before, does
 	// the same.
 	if args[0] == "join" || args[0] == "login" {
-		return runLogin(args[1:], runnerRoot, stdout, stderr, systemLogin())
+		return runLogin(args[1:], runnerRoot, stdout, stderr, systemLogin(getenv))
 	}
 	if args[0] == "open" {
 		return runOpen(args[1:], home, getenv, stdout, stderr)
