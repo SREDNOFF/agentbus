@@ -1,7 +1,7 @@
 package run
 
 // Whether a file tool's call names a path outside its turn's folders, for the
-// mark on its tool.requested (event.Event Outside). Nothing is refused.
+// mark on it (event.ToolOutside). Nothing is refused.
 //
 // Inside are the folder the turn works in, a scratch as any other, and the
 // turn's own temp folder, which goes with the turn. The agent's own home is

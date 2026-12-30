@@ -291,12 +291,7 @@ const (
 // copy (queue's turnRefusal, in Start), so a runner of 27 has no such check of its
 // own. A control of 26 has none at the start, so it must hand a runner of 27
 // nothing: it would run that job in the person's folder.
-// 28: a runner sends the tool.requested of its file tools itself, of a relayed
-// call too, and names them to control's relay (gateway.ToolsHeader). A control of
-// 27 does not read that and would record such a call twice, so it must hand a
-// runner of 28 nothing. A runner of 27 names none, and control records its calls
-// as before (MinProtocol stays 26).
-const ProtocolVersion = 28
+const ProtocolVersion = 27
 
 // MinProtocol is the oldest runner protocol control gives work. An older runner is
 // refused at its take and its sign-in, and its row says to update AgentBus there

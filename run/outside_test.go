@@ -167,15 +167,20 @@ func TestOutsideLooksIntoNoFarMountNorAnothersFolder(t *testing.T) {
 	}
 }
 
-// A pipe is only named, never opened: opening one waits for its other end.
+// A pipe is only named, never opened: opening one waits for its other end. One in
+// the folder and one outside, each by itself, and a path below each.
 func TestOutsideOpensNothing(t *testing.T) {
 	f, root := marksFor(t, "opencode")
-	p := filepath.Join(root, "out/pipe")
-	if err := syscall.Mkfifo(p, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if !f.outside([]string{p, p + "/x"}, true) {
-		t.Error("a pipe outside is not marked")
+	for dir, want := range map[string]bool{"work": false, "out": true} {
+		p := filepath.Join(root, dir, "pipe")
+		if err := syscall.Mkfifo(p, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range []string{p, p + "/x"} {
+			if got := f.outside([]string{path}, true); got != want {
+				t.Errorf("outside(%s) = %v, want %v", path, got, want)
+			}
+		}
 	}
 }
 

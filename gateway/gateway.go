@@ -252,7 +252,6 @@ func New(upstream *url.URL, a adapter.Adapter, sink event.Sink) *Gateway {
 			r.Out.Header.Del(ExchangeHeader)
 			r.Out.Header.Del(EditedHeader)
 			r.Out.Header.Del(LineHeader)
-			r.Out.Header.Del(ToolsHeader)
 			ex, ok := r.In.Context().Value(exchangeKey{}).(*exchange)
 			switch {
 			case ok && ex.call.NoCredential:
@@ -284,7 +283,6 @@ func New(upstream *url.URL, a adapter.Adapter, sink event.Sink) *Gateway {
 			}
 			if ok && g.sendExchange && rl == nil && !own {
 				r.Out.Header.Set(ExchangeHeader, ex.id)
-				r.Out.Header.Set(ToolsHeader, strings.Join(harness.FileToolNames(), ","))
 				if v := editedValue(ex.edited, ex.changed); v != "" {
 					r.Out.Header.Set(EditedHeader, v)
 				}
@@ -429,9 +427,6 @@ type exchange struct {
 	replaced []harness.Replacement
 	// files: the run turn's file tools, for the mark on their calls (SetFiles).
 	files FileCalls
-	// runnerTools: the tools whose tool.requested the runner sends itself
-	// (ToolsHeader), so control's relay records none.
-	runnerTools []string
 	// edited: what AgentBus changed in the harness's request (Rewrite's
 	// Edited, or a relayed call's EditedHeader), put on model.responded.
 	edited []string
@@ -830,7 +825,7 @@ func (g *Gateway) serve(w http.ResponseWriter, r *http.Request, session, runTurn
 	if rl != nil {
 		// The runner's gateway changed the call (EditedHeader); control's
 		// record says so on its model.responded.
-		ex.edited, ex.changed, ex.runnerTools = rl.Edited, rl.Changed, rl.RunnerTools
+		ex.edited, ex.changed = rl.Edited, rl.Changed
 	}
 	g.signinOf(ex, r)
 	if runTurn != "" {
@@ -1239,6 +1234,7 @@ func (g *Gateway) finish(ex *exchange, status int, header http.Header, raw []byt
 		}
 	}
 	out := evs[:0]
+	var marks []event.Event // the calls that name a path outside the turn's folders
 	for _, e := range evs {
 		// A reply cut off claims no tool call and no turn end. What it showed
 		// of the vendor's shapes is still true, so schema.unexpected stays.
@@ -1257,12 +1253,6 @@ func (g *Gateway) finish(ex *exchange, status int, header http.Header, raw []byt
 		if ex.side && e.Kind == event.TurnCompleted {
 			continue
 		}
-		if e.Kind == event.ToolRequested {
-			if slices.Contains(ex.runnerTools, e.ToolName) {
-				continue // the runner sends it, marked or not (ToolsHeader)
-			}
-			e.Outside = ex.files.outside(e.ToolName, e.ToolInput, ex.side)
-		}
 		if e.Kind == event.ModelResponded {
 			e.LatencyMS = &latency
 			// A refusal's words are the vendor's, but for one of control's relay.
@@ -1274,8 +1264,11 @@ func (g *Gateway) finish(ex *exchange, status int, header http.Header, raw []byt
 			}
 		}
 		out = append(out, e)
+		if e.Kind == event.ToolRequested && ex.files.outside(e.ToolName, e.ToolInput, ex.side) {
+			marks = append(marks, event.Event{Kind: event.ToolOutside, ToolID: e.ToolID, ToolName: e.ToolName})
+		}
 	}
-	g.emit(ex, out)
+	g.emit(ex, append(out, marks...))
 }
 
 // maxDecoded bounds a decompressed copy, the adapter's and nothing else: a

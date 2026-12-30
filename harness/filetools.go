@@ -1,10 +1,8 @@
 package harness
 
-import "slices"
-
 // FileTools are a harness's own tools that write or remove a file they name,
 // and how each reads a path (Info.FileTools). The runner's gateway marks a call
-// of one that names a path outside the turn's folders (event.Event Outside). A
+// of one that names a path outside the turn's folders (event.ToolOutside). A
 // tool not listed is never marked, a shell command among them. Each list was
 // read from the tools the harness offered a local stand-in model, and each rule
 // from where the file landed, on the version and date in the harness's file.
@@ -38,18 +36,3 @@ const (
 	PatchPaths                 // a patch, whose headers name them ("*** Add File: a.go")
 	ScriptPaths                // JavaScript that hands such patches to tools.apply_patch, read only where plain
 )
-
-// FileToolNames is the name of every harness's file tools, each once, in order.
-// A runner sends the tool.requested of a call of one itself, since only it can
-// mark it, and tells control's relay so by these names (gateway.ToolsHeader).
-func FileToolNames() []string {
-	var out []string
-	for _, h := range registry {
-		for _, t := range h.Info().FileTools.Tools {
-			if !slices.Contains(out, t.Tool) {
-				out = append(out, t.Tool)
-			}
-		}
-	}
-	return out
-}

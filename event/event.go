@@ -70,6 +70,11 @@ const (
 	// agent did not run it. Rule names the replacement. Before 0.7.4 it was
 	// also a call that a forbid entry of the permission rules matched.
 	ToolRefused Kind = "tool.refused"
+	// ToolOutside: a call of one of the harness's file tools names a path
+	// outside the turn's folders. The runner's gateway makes it, since only the
+	// runner knows the folders' real paths (run.Engine FileCalls); the call's own
+	// tool.requested is recorded as any other's.
+	ToolOutside Kind = "tool.outside"
 	// WallRefused: a turn's wall refused a write (macOS only for now), or a
 	// tool call of a turn in the box read the system's words for a refusal
 	// (Refused.Unconfirmed). ToolID names the call, where it is known.
@@ -419,7 +424,7 @@ var Kinds = []KindInfo{
 	{TurnStarted, "A person's message started a turn. Stored once per turn id; text holds their words; agent and folder name the run's agent and folder, empty when no run started the session (a record from before 0.6.10 only). A turn started by POST /api/v0/turns has its turn.started stored by the API, with the prompt as sent, before its agent starts. Since 0.6.10 only a run starts a turn: a model call never writes a turn.started.", nil},
 	{ModelRequested, "The harness sent a request to the model: model and tools_offered, and replay_changed when AgentBus left something out of it. A request that offers no tools is a side call, and so is one of a run turn that offers tools under another system prompt (or conversation key) than the turn's line, set by its first request that offers tools and carries the person's message: side is set on every event of its exchange.", nil},
 	{ModelResponded, "The model replied: status, text, stop_reason, usage, latency_ms, cost_usd, or error, with the vendor's error_type and request_id when its error body has them.", nil},
-	{ToolRequested, "The model asked for a tool: tool_id, tool_name, tool_input, and outside when a file tool names a path outside the turn's folders.", []string{"tool_id"}},
+	{ToolRequested, "The model asked for a tool: tool_id, tool_name, tool_input.", []string{"tool_id"}},
 	{ToolCompleted, "A tool's result reached the model: tool_id, tool_output, tool_error. Match it to its call by tool_id, never by turn.", []string{"tool_id"}},
 	{TurnCompleted, "The turn ended, from the model's stop reason: outcome and stop_reason. A side call (side) never writes one. " +
 		"A record from before 0.6.10 can hold turns a model call started with no run, from traffic pointed at the gateway by hand: their turn id is a hash of the conversation, " +
@@ -435,6 +440,7 @@ var Kinds = []KindInfo{
 	{HistoryMissing, "A turn started without the whole history of its session, because the record lacks part of it: missing names the earlier turns whose history could not be rebuilt, and text says why in plain words (such as a turn the record may be missing events of, as when a runner gave part of its record up and control closed the turn unsettled). The turn got the earlier turns as text in its prompt instead, and that text says the same. Stored at the turn's start, after turn.started. Show it as a line the person sees.", []string{"session"}},
 	{NoteHeld, "Own replay sent this model call without the turn's waiting notes, because with them the request would break the vendor's order rules (such as a user message after a role-system message in a Claude request): error says why. The call went on as the harness sent it, and the notes wait for the turn's next call. Show it as a quiet warning.", []string{"exchange"}},
 	{ToolRefused, "The gateway refused a tool call before the agent could run it, because an AgentBus tool replaces the harness's tool, or the tool in that mode (on any turn with AgentBus tools, Copy or Direct): tool_id, tool_name, tool_input, rule (the replacement, such as Bash run_in_background=true -> run_command), and text (what the model is told in place of the output: one line, what did not run and the tool to use, named as the agent's own tool list has it, such as mcp__agentbus__run_command in claude). The call's tool.requested is still stored, and its tool.completed carries that text. Before 0.7.4 a forbid entry of the permission rules refused a call this way too, and rule was that entry. Show it as a warning.", []string{"tool_id", "rule"}},
+	{ToolOutside, "A call of one of the harness's file tools names a path outside the turn's folders, which are the folder it works in (a scratch too) and its own temp folder: tool_id and tool_name, those of the call's tool.requested in the same exchange, which can be stored before or after. The agent's own home is outside. Links are followed. Nothing was refused and the agent was not told. A call with none names only paths inside, or one AgentBus could not read, or is of no file tool: a shell command never has one. Calls of one reply with the same tool_id (Gemini's, when it sends no ids) cannot be told apart by it. Show it as a quiet mark on the call.", []string{"tool_id", "tool_name"}},
 	{ApprovalRequested, "A call of a turn matched an ask entry of the settings (or is a command on no list, or a tool with no rule), and the gateway recorded it for a person: approval (its id), tool_id, tool_name, rule (the first entry an always would add), commands (every held command in the reply) and rules (what an always adds to allow: the named ask entries they matched, an entry suggested from the command, or tool:<name> for a tool; never a wildcard); text lists the commands one per line. Where it can, the gateway holds the call until a person answers or the hold times out; otherwise the call is refused at once and the record keeps the request. Control derives the pending list from the record, a requested with no approval.decided for the same approval id, so it works when the gateway runs on a separate runner. GET /api/v0/approvals lists it and POST /api/v0/approvals/{id} answers it: once lets a held call run; always also adds the rules to allow and takes them out of ask; refuse refuses a held call. No new turn is started. Show it as a prompt to allow or refuse.", []string{"approval", "tool_id", "commands", "rules"}},
 	{ApprovalDecided, "A recorded ask command was answered, written by control when a person answers: approval ties it to its approval.requested, rule is the first ask entry, and text says how it ended (allowed or refused) and who answered. Show it beside the request.", []string{"approval"}},
 	{ToolsListed, "Control served the turn's tool list: its agent's tool server (POST /api/v0/mcp) answered tools/list for the turn's token. Stored once per turn, at the first tools/list, however often it is asked. For an OpenCode turn outside the box the first is its runner's, just before the agent starts. server is the tool server's name, as tool names carry it (claude calls a tool mcp__agentbus__<name>); tools are the names it served, which the turn's token may call; tools_hidden are the harness's own tools the turn does not get, each with why. A turn with no tools.listed got no tool server, or nothing asked for its list. Names only: never an input, a value or a token.", []string{"server"}},
@@ -675,14 +681,11 @@ type Event struct {
 	CostUSD      *float64 `json:"cost_usd,omitempty" doc:"On model.responded: the call's cost from the built-in price table. Absent when it is unknown: the reply had no usage, or nothing in it has a price (a model the table does not hold). Never 0 for an unknown cost."`
 	CostComplete *bool    `json:"cost_complete,omitempty" doc:"On model.responded: false means cost_usd is a lower bound, or absent."`
 
-	ToolID    string          `json:"tool_id,omitempty" doc:"Match a tool.completed to its tool.requested by this, never by turn."`
-	ToolName  string          `json:"tool_name,omitempty"`
-	ToolInput json.RawMessage `json:"tool_input,omitempty" doc:"On tool.requested: the tool's input, as the model sent it."`
-	// Outside, on tool.requested, is decided on the runner, which knows the
-	// folders' real paths (run.Engine FileCalls).
-	Outside    bool   `json:"outside,omitempty" doc:"On tool.requested, true: a file tool of the harness names a path outside the turn's folders, which are the folder it works in (a scratch too) and its own temp folder. The agent's own home is outside. Links are followed. Nothing was refused and the agent was not told. Absent: every path is inside, or AgentBus could not read one, or the tool is no file tool: a shell command is never marked. Absent before 0.7.9."`
-	ToolError  *bool  `json:"tool_error,omitempty"`
-	ToolOutput string `json:"tool_output,omitempty"`
+	ToolID     string          `json:"tool_id,omitempty" doc:"Match a tool.completed to its tool.requested by this, never by turn."`
+	ToolName   string          `json:"tool_name,omitempty"`
+	ToolInput  json.RawMessage `json:"tool_input,omitempty" doc:"On tool.requested: the tool's input, as the model sent it."`
+	ToolError  *bool           `json:"tool_error,omitempty"`
+	ToolOutput string          `json:"tool_output,omitempty"`
 	// Rule, on action.refused and tool.refused: what refused it. On
 	// approval.requested and approval.decided, which only releases before
 	// 0.7.4 wrote, it is the first entry of the permission rules the call

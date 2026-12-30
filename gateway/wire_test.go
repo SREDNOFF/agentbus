@@ -85,7 +85,6 @@ var wireDiffs = []wireDiff{
 	{"case", allWays, "Go's server reads each header name into its canonical form (b3 becomes B3), so the harness's spelling is gone before the gateway sees it; names are case-insensitive (RFC 9110 5.1)"},
 	{"order", allWays, "Go's server keeps headers in a map, and its transport writes them sorted; the order of different names carries no meaning (RFC 9110 5.3)"},
 	{"add " + ExchangeHeader, []wireWay{wayToRelay}, "the runner's gateway names the call's exchange to control's relay, which takes it off before the vendor (relayed.go)"},
-	{"add " + ToolsHeader, []wireWay{wayToRelay}, "the runner's gateway names the tools whose calls the runner records itself to control's relay, which takes it off before the vendor (relayed.go)"},
 	{"credential", []wireWay{wayRelayVendor}, "control's relay takes the agent's stand-in off and puts the key on (credentials.Call), in the header the key's harness.APIKey names"},
 }
 

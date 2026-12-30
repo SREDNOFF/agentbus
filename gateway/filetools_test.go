@@ -87,16 +87,13 @@ func outFiles(string, string) FileCalls {
 	}}
 }
 
-// A turn's calls through a runner's gateway and control's relay: each is in one
-// record, once. The file tools' are the runner's, marked or not, and any other
-// control's. Nothing about it reaches the vendor or the agent.
-func TestFileCallIsMarkedAndRecordedOnce(t *testing.T) {
+// A turn's calls through a runner's gateway and control's relay: control records
+// every one, as it does those of a runner with no marks, and the runner's gateway
+// adds one tool.outside, in the call's exchange. The agent gets the reply as sent.
+func TestFileCallIsMarkedBesideItsRecord(t *testing.T) {
 	reply := toolReply(false, [2]string{"Write", `{"file_path":"/out/a","content":"x"}`}, [2]string{"Edit", `{"file_path":"/in/a","old_string":"x","new_string":"y"}`},
 		[2]string{"Bash", `{"command":"echo x > /out/b"}`})
 	vendor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if v := r.Header.Get(ToolsHeader); v != "" {
-			t.Errorf("the vendor got %s: %q", ToolsHeader, v)
-		}
 		w.Header().Set("Content-Type", "application/json")
 		io.WriteString(w, reply)
 	}))
@@ -106,7 +103,7 @@ func TestFileCallIsMarkedAndRecordedOnce(t *testing.T) {
 	control := New(u, anthropic.Adapter{}, controls)
 	relay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		control.ServeRelayed(w, r, Relayed{Session: "s1", Turn: "t_1", Exchange: r.Header.Get(ExchangeHeader), Path: r.URL.Path,
-			RunnerTools: ToolsOf(r.Header.Get(ToolsHeader)), Header: func(h http.Header) { h.Set("X-Api-Key", "k") }})
+			Header: func(h http.Header) { h.Set("X-Api-Key", "k") }})
 	}))
 	defer relay.Close()
 	ru, _ := url.Parse(relay.URL)
@@ -127,36 +124,33 @@ func TestFileCallIsMarkedAndRecordedOnce(t *testing.T) {
 	}
 	runner.Close()
 	control.Close()
-	calls := func(m *event.Memory) (out []string) {
+	names := func(m *event.Memory, k event.Kind) (out []string) {
 		for _, e := range m.Events() {
-			if e.Kind == event.ToolRequested {
-				s := e.ToolName
-				if e.Outside {
-					s += " outside"
-				}
-				out = append(out, s)
+			if e.Kind == k {
+				out = append(out, e.ToolName)
 			}
 		}
 		return out
 	}
-	if got, want := calls(runners), []string{"Write outside", "Edit", "Bash"}; !slices.Equal(got, want) {
-		t.Errorf("the runner's record: %q, want %q", got, want)
+	if got, want := names(controls, event.ToolRequested), []string{"Write", "Edit", "Bash"}; !slices.Equal(got, want) {
+		t.Errorf("control's record of the calls: %q, want %q", got, want)
 	}
-	if got, want := calls(controls), []string{"Bash"}; !slices.Equal(got, want) {
-		t.Errorf("control's own record: %q, want %q", got, want)
+	if got := names(controls, event.ToolOutside); got != nil {
+		t.Errorf("control marked %q: it knows no folder", got)
 	}
-}
-
-func TestToolsOf(t *testing.T) {
-	names := harness.FileToolNames()
-	if got := ToolsOf(strings.Join(names, ",")); !slices.Equal(got, names) || len(names) == 0 {
-		t.Errorf("read back %q, want %q", got, names)
+	var call, mark event.Event
+	for _, e := range runners.Events() {
+		switch {
+		case e.Kind == event.ToolRequested && e.ToolName == "Write":
+			call = e
+		case e.Kind == event.ToolOutside && mark.ID != "":
+			t.Errorf("a second mark: %+v", e)
+		case e.Kind == event.ToolOutside:
+			mark = e
+		}
 	}
-	if got := ToolsOf("Write, a b,Bearer x=1,,<script>," + strings.Repeat("a", 65)); !slices.Equal(got, []string{"Write"}) {
-		t.Errorf("read %q", got)
-	}
-	if got := ToolsOf(strings.Repeat("x,", 1000)); len(got) != maxTools {
-		t.Errorf("read %d names, want at most %d", len(got), maxTools)
+	if mark.ToolName != "Write" || mark.ToolID != call.ToolID || mark.Exchange != call.Exchange || mark.Session != "s1" || mark.Turn != "t_1" || mark.ToolInput != nil {
+		t.Errorf("the mark %+v of the call %+v", mark, call)
 	}
 }
 

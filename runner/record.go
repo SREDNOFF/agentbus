@@ -18,8 +18,7 @@ package runner
 // no secret (Config.NoSecrets) sends none of its model calls: each went
 // through control's relay, which recorded it from its own copy
 // (jobs/relay.go). It sends what only it sees: the turn's own events, and of
-// a call's events only those its gateway made itself (relayOnly) and its file
-// tools' tool.requested, which only it can mark (fileCall). A call that
+// a call's events only those its gateway made itself (relayOnly). A call that
 // never reached control reached no vendor: it stays in the runner's own
 // record and log.
 
@@ -34,7 +33,6 @@ import (
 	"time"
 
 	"github.com/staysup/agentbus/event"
-	"github.com/staysup/agentbus/harness"
 	"github.com/staysup/agentbus/jobs"
 	"github.com/staysup/agentbus/queue"
 	"github.com/staysup/agentbus/redact"
@@ -44,11 +42,12 @@ import (
 // relayOnly are the kinds of a call's events (those with an exchange) that
 // the runner's gateway makes and control's relay cannot: own replay's refusal
 // and its history steps (history.shortened, history.compacted), the notes it
-// added (context.added) or held back (note.held), the guard's, and a call the runner's gateway refused on its own, before it
+// added (context.added) or held back (note.held), the guard's, the mark on a file
+// tool's call (tool.outside), and a call the runner's gateway refused on its own, before it
 // reached control's relay (refuseCall, for an unrecorded path or a bad header:
 // no credential is added and the call is sent nowhere, so the relay never sees
 // it). Every other event of a relayed call control records itself.
-var relayOnly = map[event.Kind]bool{event.ReplayFailed: true, event.HistoryShortened: true, event.HistoryCompacted: true, event.NoteHeld: true, event.ToolRefused: true,
+var relayOnly = map[event.Kind]bool{event.ReplayFailed: true, event.HistoryShortened: true, event.HistoryCompacted: true, event.NoteHeld: true, event.ToolRefused: true, event.ToolOutside: true,
 	event.CallRefused: true,
 	// A note own replay added to the call (replay/notes.go): control's
 	// relay sees the call with it, but only this gateway knows it was a note.
@@ -61,19 +60,6 @@ var relayOnly = map[event.Kind]bool{event.ReplayFailed: true, event.HistoryShort
 // built-in one too, a process of its own since 0.6.7.
 func relayedCall(kind event.Kind, hasExchange bool) bool {
 	return hasExchange && !relayOnly[kind]
-}
-
-// fileCall says data is a file tool's tool.requested, which the runner sends of a
-// relayed call too: only its gateway can mark it (event.Event Outside), and it told
-// control's relay to leave it out, by the same names (gateway.ToolsHeader).
-func fileCall(kind event.Kind, data []byte) bool {
-	if kind != event.ToolRequested {
-		return false
-	}
-	var e struct {
-		Tool string `json:"tool_name"`
-	}
-	return json.Unmarshal(data, &e) == nil && slices.Contains(harness.FileToolNames(), e.Tool)
 }
 
 // LiveEvery is how often a running turn's new record goes to control, at
@@ -166,7 +152,7 @@ func (at *attempt) forward(ctx context.Context, session string, final bool) (too
 		limit := at.r.batchCap()
 		var big *store.Record
 		for _, rec := range recs {
-			if at.r.cfg.NoSecrets && !at.isOwnLogin() && relayedCall(rec.Kind, hasExchange(rec.Data)) && !fileCall(rec.Kind, rec.Data) {
+			if at.r.cfg.NoSecrets && !at.isOwnLogin() && relayedCall(rec.Kind, hasExchange(rec.Data)) {
 				// The relay recorded it.
 				last, taken = rec.Seq, taken+1
 				continue

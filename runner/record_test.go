@@ -68,10 +68,9 @@ func TestForwardLeavesRelayedCallsToControl(t *testing.T) {
 		{ID: "own-start", Kind: event.TurnStarted},
 		{ID: "gw-end", Kind: event.TurnCompleted, Exchange: "x-run-1"},
 		{ID: "gw-req", Kind: event.ModelRequested, Exchange: "x-run-1"},
-		{ID: "gw-tool", Kind: event.ToolRequested, Exchange: "x-run-1", ToolName: "Bash"},
-		// A file tool's: only the runner can mark it, so it sends it (fileCall).
-		{ID: "gw-file", Kind: event.ToolRequested, Exchange: "x-run-1", ToolName: "Write", Outside: true},
+		{ID: "gw-tool", Kind: event.ToolRequested, Exchange: "x-run-1"},
 		{ID: "gw-refused", Kind: event.ToolRefused, Exchange: "x-run-1"},
+		{ID: "gw-outside", Kind: event.ToolOutside, Exchange: "x-run-1"},
 		{ID: "gw-replay", Kind: event.ReplayFailed, Exchange: "x-run-1"},
 		{ID: "gw-shortened", Kind: event.HistoryShortened, Exchange: "x-run-1"},
 		{ID: "gw-compacted", Kind: event.HistoryCompacted, Exchange: "x-run-1"},
@@ -101,7 +100,7 @@ func TestForwardLeavesRelayedCallsToControl(t *testing.T) {
 	for id := range fc.events {
 		sent = append(sent, id)
 	}
-	want := map[string]bool{"own-start": true, "gw-file": true, "gw-refused": true, "gw-replay": true, "gw-shortened": true, "gw-compacted": true, "gw-callrefused": true, "own-closed": true}
+	want := map[string]bool{"own-start": true, "gw-refused": true, "gw-outside": true, "gw-replay": true, "gw-shortened": true, "gw-compacted": true, "gw-callrefused": true, "own-closed": true}
 	if len(fc.events) != len(want) {
 		t.Fatalf("sent events %v, want the %d a no-secret runner sends", sent, len(want))
 	}

@@ -1,7 +1,7 @@
 package gateway
 
 // The mark on a file tool's call that names a path outside the turn's folders
-// (event.Event Outside). The paths are read here, out of the call's input, by
+// (event.ToolOutside). The paths are read here, out of the call's input, by
 // the harness's registry entry (harness.FileTools). Whether one is outside is the
 // runner's to say, by the folders' real paths (run's outside.go): this package
 // touches no file. Nothing is refused, and the agent is told nothing.
