@@ -308,8 +308,8 @@ From before [0.6.11](https://github.com/StaysUp/agentbus/releases/tag/v0.6.11): 
   An agent's shell can reach the internet, and use a login it finds on the machine.
 - **Saved vendor keys and tokens are not encrypted on disk.** They are files in the data folder that
   only your user can read.
-- **On an address other than this machine's, AgentBus speaks plain HTTP.** Put TLS or a tunnel in
-  front of it before you join other machines.
+- **On an address other than this machine's, AgentBus speaks plain HTTP.** Put TLS in front of it
+  before you join machines over a network.
 - **Antigravity and OpenCode do not get an agent's role yet,** only AgentBus's tools. Say in the
   message what you want from them. Antigravity also keeps its own subagents on, and OpenCode makes
   no edits when its folder is below a git repository's root.
