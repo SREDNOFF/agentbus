@@ -286,7 +286,7 @@ var errCacheNotAFolder = errors.New("the agent's cache is not a folder")
 // command's TMPDIR (CLAUDE_CODE_TMPDIR).
 var tempEnv = []string{"TMPDIR", "TMP", "TEMP", "TEMPDIR", "GOTMPDIR", "CLAUDE_CODE_TMPDIR"}
 
-// tempVars point every temp variable at dir, a walled turn's own temp
+// tempVars point every temp variable at dir, the turn's own temp
 // folder, ending in a slash as macOS's own TMPDIR does: some tools join a
 // name to it with none (macOS tar keeps extended attributes in
 // $TMPDIR + "tar.md.XXXXXX", so without the slash it wrote beside the

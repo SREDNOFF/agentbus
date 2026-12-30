@@ -195,6 +195,7 @@ agent has the box in three cases, and `warnings` in the reply says why:
 |---|---|---|
 | Wall around the agent | srt | none |
 | Writes | where it works (your folder, or its scratch), its own temp folder, its agent's cache, each agent's own state | anywhere you can |
+| Temp folder (`$TMPDIR`) | its own, gone when the turn ends | the same |
 | Network | open | open |
 | Docker, ssh-agent | open | open |
 | Home | yours, with your setup | yours |
@@ -238,10 +239,18 @@ scratch), its own temp folder (`$TMPDIR`; the
 shared `/tmp` is not writable), its agent's package and build cache, and each
 agent tool's own state. Everything else is refused. On a Mac refused writes are in
 the record, up to 20 a turn. On Linux the record names a tool call whose output
-shows the refusal. The turn's temp folder goes when the turn ends.
+shows the refusal.
 The wall hides AgentBus's data folder (its keys and record). Your setup comes in
 read only. A turn on a tool's own login can read that tool's login, as the tool
 does in your terminal.
+
+**Every turn has a temp folder of its own,** in the box or not, and so has a
+command it hands over. `$TMPDIR` and the like name it. Two turns at once never
+share one. It goes when the turn ends, with all in it: a file that a later turn,
+or a command it hands over, needs belongs in the folder the agent works in. A tool that does not read `$TMPDIR`
+writes the system's temp folder, as before; in the box that is refused. With no
+box, a turn whose temp folder cannot be made runs with the runner's own, and the
+runner's log says so (`run.temp_none`).
 
 **In the box each tool's own checks are off.** AgentBus turns off Claude Code's,
 Codex's, OpenCode's and Antigravity's own permission checks, and Claude Code's

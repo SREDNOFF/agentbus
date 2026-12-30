@@ -15,8 +15,9 @@ import (
 	"github.com/staysup/agentbus/proctag"
 )
 
-// A walled turn's private temp folder (his decision 2026-12-21, roadmap
-// 0.7.1 item 3). Its TMPDIR is a short path of the turn's own:
+// A turn's private temp folder (his decision 2026-12-21, roadmap 0.7.1 item
+// 3): a walled turn's first, and every turn's since 0.7.9 (#944). Its TMPDIR
+// is a short path of the turn's own:
 //
 //	/tmp/ab-<uid>/<runner>/<turn>/
 //
@@ -44,14 +45,15 @@ import (
 //     turns can never get the same folder, and a name taken is drawn again.
 //
 // The root and the runner's folder are each 0700, a real folder (not a
-// link) owned by the runner's user, or no walled turn starts. The wall
+// link) owned by the runner's user, or none is used: no walled turn starts,
+// and any other starts with the runner's own temp folder. The wall
 // hides the root whole and opens only the turn's own folder in it
 // (wall.Spec.Own), so another turn's temp, of this runner or another, is
 // hidden. The engine makes the folder at the turn's start and removes it
 // after its run.ended, and at its own start removes what a crash left in
 // its runner's folder (New).
 
-// TurnTempMax is the most bytes a walled turn's TMPDIR takes, as the kernel
+// TurnTempMax is the most bytes a turn's TMPDIR takes, as the kernel
 // names it, on a runner outside any turn, for a uid of up to 5 digits:
 // /private/tmp/ab-<uid>/<8>/<8>/.
 const TurnTempMax = 40
@@ -60,11 +62,11 @@ const TurnTempMax = 40
 // for its own turns' TMPDIR: ab/<8>/<8>/.
 const NestedTempExtra = len("ab/") + 9 + 9
 
-// TurnTempRootVar names a root of walled turns' temp folders a test gives
+// TurnTempRootVar names a root of turns' temp folders a test gives
 // its processes (TurnTempRoot). Read in a test build only (testBuild).
 const TurnTempRootVar = "AGENTBUS_TEST_TURN_TEMP_ROOT"
 
-// TurnTempRoot is the machine's root of walled turns' temp folders for the
+// TurnTempRoot is the machine's root of turns' temp folders for the
 // runner's user: /tmp/ab-<uid>. Not os.TempDir: on macOS that is a
 // /var/folders path of about 49 bytes.
 //
@@ -400,7 +402,7 @@ func rootPathOf(root string) string {
 	return filepath.Join(realOf(filepath.Dir(root)), filepath.Base(root))
 }
 
-// turnTemps is the engine's pinned tree of its walled turns' temp folders
+// turnTemps is the engine's pinned tree of its turns' temp folders
 // and its book of the live ones, by name in the runner's folder.
 type turnTemps struct {
 	mu   sync.Mutex
@@ -555,7 +557,7 @@ func (t *ownTemp) close(logf func(string, ...any)) {
 	}
 }
 
-// TurnTemps is the path of the runner's folder of its walled turns' temp
+// TurnTemps is the path of the runner's folder of its turns' temp
 // folders, for a turn's TMPDIR and the storage report. "" is none pinned.
 func (e *Engine) TurnTemps() string {
 	e.temps.mu.Lock()
@@ -584,7 +586,7 @@ func openUnder(base string, held heldFolder, sub string, create bool) (*os.Root,
 	return held()
 }
 
-// ownTemp is a walled turn's own temp folder, opened once at its start: the
+// ownTemp is a turn's own temp folder, opened once at its start: the
 // runner's folder as it was then (parent) and the turn's folder in it
 // (own), both the turn's own handles, closed by its end (endTurnTemp).
 // Every later step of the turn goes through them, never the engine's pin:
@@ -600,7 +602,7 @@ type ownTemp struct {
 	own      *os.Root
 }
 
-// turnTempMade is called when a walled turn's temp folder is made, before
+// turnTempMade is called when a turn's temp folder is made, before
 // anything is put in it: a test removes the root there.
 var turnTempMade = func() {}
 
