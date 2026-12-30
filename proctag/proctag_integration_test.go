@@ -46,6 +46,13 @@ func TestMain(m *testing.M) {
 // "ignore" for a holder that ignores SIGTERM. It returns the holder's pid.
 func detached(t *testing.T, env []string, how string) int {
 	t.Helper()
+	return detachedWith(t, env, how, &syscall.SysProcAttr{Setsid: true})
+}
+
+// detachedWith is detached with the shell started by attr, such as in a
+// namespace of its own.
+func detachedWith(t *testing.T, env []string, how string, attr *syscall.SysProcAttr) int {
+	t.Helper()
 	exe, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
@@ -63,7 +70,7 @@ func detached(t *testing.T, env []string, how string) int {
 		}
 	}
 	sh.Env = append(base, env...)
-	sh.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	sh.SysProcAttr = attr
 	if err := sh.Run(); err != nil {
 		t.Fatal(err)
 	}
