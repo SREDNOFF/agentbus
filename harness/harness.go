@@ -210,6 +210,10 @@ type Info struct {
 	// call, and the refusal names the replacement (gateway/guard.go). The
 	// gateway applies any harness's entries alike: it names no tool.
 	Replacements []Replacement
+	// FileTools are its tools that write a file, for the mark on a call that
+	// names a path outside the turn's folders (filetools.go). Empty: none is
+	// marked.
+	FileTools FileTools
 	// ModelsCache is a file the unmodified harness writes in its config
 	// folder of a session's home (ConfigDir) that lists the models its
 	// sign-in may use, and ReadModelsCache reads only their names from it.

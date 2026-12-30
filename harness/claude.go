@@ -162,6 +162,13 @@ func (claude) Info() Info {
 		// 2026-12-21): a background command held its turn open for 36
 		// minutes (2026-12-12) and again on 2026-12-21 (claudeReplacements).
 		Replacements: slices.Clone(claudeReplacements),
+		// Its tools that write a file. Claude Code 2.1.358, 2026-12-30, on a
+		// local stand-in model: "~/x" landed in HOME, and a relative path
+		// where its shell last went (after cd sub, in sub), which AgentBus
+		// does not see. Its tool texts ask for an absolute path. NotebookEdit
+		// is loaded on demand: its field is from its own tool text.
+		FileTools: FileTools{Home: true, Tools: []FileTool{
+			{Tool: "Write", Field: "file_path"}, {Tool: "Edit", Field: "file_path"}, {Tool: "NotebookEdit", Field: "notebook_path"}}},
 		// Its own subagents are off on every turn, in every mode (his call,
 		// 2026-12-02): AgentBus is how agents ask agents (Args).
 		AlwaysOff: []Off{{Name: "subagents", Kept: true, Note: "Claude Code's own subagents are off, in every mode."}},

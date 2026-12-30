@@ -87,6 +87,11 @@ func (opencode) Info() Info {
 		// The tool server comes in as a remote MCP server of the run's own
 		// config (TurnEnv), its key read from ToolsKeyEnv.
 		ToolServer: true,
+		// Its tools that write a file: write and edit, or patch in their place
+		// for a GPT model. opencode 2.1.1, 2026-12-30, on a local stand-in
+		// model: a relative path landed in the turn's folder, "~/x" in HOME.
+		FileTools: FileTools{Home: true, Relative: true, Tools: []FileTool{
+			{Tool: "write", Field: "path"}, {Tool: "edit", Field: "path"}, {Tool: "patch", Field: "patchText", Holds: PatchPaths}}},
 	}
 }
 
