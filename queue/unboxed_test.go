@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/staysup/agentbus/ids"
 	"github.com/staysup/agentbus/policy"
@@ -183,5 +184,40 @@ func TestAKeysBoxLinesAreJudgedAsBefore(t *testing.T) {
 		if (err == nil) != c.fits {
 			t.Errorf("%s: %v, want it to fit: %v", c.name, err, c.fits)
 		}
+	}
+}
+
+// A key's lines decide nothing of the box: each form an earlier release took is
+// kept, a turn of its agent starts, and a narrower key below it still fits.
+func TestAKeysBoxLinesStopNoTurn(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		spec policy.Spec
+	}{
+		{"not narrowed", policy.Spec{}},
+		{"forbid box", policy.Spec{Forbid: lines("box")}},
+		{"forbid box on none", policy.Spec{Forbid: []policy.Rule{{Action: "box", On: "Box::none"}}}},
+		{"forbid permissions", policy.Spec{Forbid: lines("permissions")}},
+		{"forbid permissions but box", policy.Spec{Forbid: []policy.Rule{{Action: "permissions", Except: []string{"box"}}}}},
+		{"forbid permissions but another", policy.Spec{Forbid: []policy.Rule{{Action: "permissions", Except: []string{"createKey"}}}}},
+		{"allow read", policy.Spec{Allow: lines("read")}},
+		{"allow read and box", policy.Spec{Allow: append(lines("read"), policy.Rule{Action: "box", On: "Box::none"})}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			q, _ := open(t)
+			r := runner(t, q, 5)
+			key := agentKey(t, q, "a_1")
+			j := makeJob(t, q, inFolder("p", "/x"))
+			setLines(t, q, key, 1, c.spec)
+			taken, err := takeStart(t, q, r)
+			if got := get(t, q, j.ID); err != nil || taken.ID != j.ID || got.State != Running || !noBox(taken) {
+				t.Fatalf("its turn: %v, %s; want it running with no box", err, got.State)
+			}
+			below := c.spec
+			below.Forbid = append(lines("delete"), c.spec.Forbid...)
+			if _, err := q.CreateKey(DefaultTeam, "narrower", below, byRef(key), "hash", time.Unix(1_800_000_200, 0)); err != nil {
+				t.Errorf("a narrower key below it: %v", err)
+			}
+		})
 	}
 }

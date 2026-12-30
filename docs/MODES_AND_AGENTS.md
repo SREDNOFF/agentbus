@@ -180,8 +180,11 @@ on a machine that holds none of your keys.
   agent.
 - **`box` in a request** (`none`, `asker` or `""`) is taken until 1.0 and not
   used. The reply warns. Another word is refused.
-- **`box` in a key's lines** is kept and decides nothing. A key made below such a
-  key is still judged by the word.
+- **A key that does not allow running without the box** stops no agent. That is a
+  key that forbids `box`, or `permissions` without `except: ["box"]`, or whose
+  allow list does not name it. The reply that makes or changes the key warns and
+  names the agents, and so does `agentbus up` as it starts. The line is kept, and
+  a key made below such a key is still judged by it.
 - **A machine needs nothing for it:** no srt, no Node.js and, on Linux, no bwrap,
   socat, ripgrep or AppArmor profile.
 - **The build cache each agent had in the box** is not used. A turn uses your

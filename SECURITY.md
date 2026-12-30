@@ -115,8 +115,10 @@ the agents it may ask.
 A turn never gets an API key from AgentBus. It gets a token of its own.
 
 **What a policy is not.** It decides what goes through AgentBus's API. It does
-not hold an agent's own processes. A line on `box`, from before 0.7.9, is kept
-and decides nothing: every agent runs without the box, whatever its key says.
+not hold an agent's own processes. Every agent runs without the box, also one
+whose key does not allow that: the line is kept and stops nothing. AgentBus warns
+of such a key as you change it, and as `agentbus up` starts.
+
 In this release a line on `Model::` or `Folder::` is kept, with a warning, and
 not applied.
 

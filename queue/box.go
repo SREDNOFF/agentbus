@@ -6,7 +6,9 @@ package queue
 // earlier release queued for the box runs without it, its row unchanged.
 //
 // What an agent, a request, a key's lines or a stored job say of the box decides
-// nothing here.
+// nothing here. A key whose lines do not allow running without it stops no turn:
+// the API and agentbus up warn of it (api/boxkeys.go). Queue.Start would ask
+// decideBox, and end the turn with refuseBox, to stop them.
 //
 // The rest of this file but callerKey, isCommand and refuseStart is how the box was
 // decided before, and nothing calls it: NoBox, scratchRefusal, commandOf, askedBox,

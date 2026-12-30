@@ -51,7 +51,7 @@ type SavedAgent struct {
 	NeedsNote   string            `json:"needs_note,omitempty" doc:"For an agent made from an older version of its package, when the package now needs a system or a version of something and the agent is not held to it: what it needs now, and how to be held to it. One sentence or two of at most 300 bytes for a person. Absent otherwise."`
 	Created     time.Time         `json:"created"`
 	Updated     time.Time         `json:"updated"`
-	Warnings    []string          `json:"warnings,omitempty" doc:"On the reply to a create: what in its key's policy matches nothing now. On the reply to a rename: the policy lines that name the agent by its old name, and so match nothing now. On either, when the request names box: that it is not used."`
+	Warnings    []string          `json:"warnings,omitempty" doc:"On the reply to a create: what in its key's policy matches nothing now, and that the key does not allow running without the box, which stops no agent. On the reply to a rename: the policy lines that name the agent by its old name, and so match nothing now. On either, when the request names box: that it is not used."`
 }
 
 // AgentRequest is the body of PUT /api/v0/agents/{id}. Leaving mode out, or
@@ -271,7 +271,7 @@ func (a *API) createAgent(w http.ResponseWriter, r *http.Request, f agents.Field
 	}
 	out := a.saved(callerOf(r), ag, a.onRunners())
 	out.Policy = &lines
-	out.Warnings = append(lines.Warnings(a.existsFor(callerOf(r))), boxSaid(f.Box)...)
+	out.Warnings = append(append(lines.Warnings(a.existsFor(callerOf(r))), a.boxOfAgent(ag)...), boxSaid(f.Box)...)
 	writeJSON(w, http.StatusCreated, out)
 }
 
