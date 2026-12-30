@@ -36,7 +36,7 @@ type PathsIn int
 const (
 	OnePath     PathsIn = iota // the path itself
 	PatchPaths                 // a patch, whose headers name them ("*** Add File: a.go")
-	ScriptPaths                // JavaScript that hands such patches to tools.apply_patch
+	ScriptPaths                // JavaScript that hands such patches to tools.apply_patch, read only where plain
 )
 
 // FileToolNames is the name of every harness's file tools, each once, in order.

@@ -33,11 +33,31 @@ func (f FileCalls) outside(name string, input json.RawMessage, side bool) bool {
 	}
 	for _, t := range f.Tools.Tools {
 		if t.Tool == name {
-			paths := pathsOf(t, input)
+			paths := distinct(pathsOf(t, input))
 			return len(paths) > 0 && f.Outside(paths, !side)
 		}
 	}
 	return false
+}
+
+// maxPaths is how many paths of one call are looked at: each costs a few reads of
+// the disk, and a call may name any number. The rest have no say.
+const maxPaths = 100
+
+// distinct is each of paths once, the first maxPaths of them.
+func distinct(paths []string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, p := range paths {
+		if len(out) == maxPaths {
+			break
+		}
+		if !seen[p] {
+			seen[p] = true
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // pathsOf are the paths a call of t names in input, those that can be read.
@@ -85,54 +105,84 @@ func patchPaths(patch string) []string {
 	return out
 }
 
-// scriptPaths are the paths of the patches a codex exec script hands to
-// tools.apply_patch, read from the script's string literals: a whole patch in
-// one, or its lines in several, joined. A script that calls no apply_patch names
-// none: text shaped like a patch may be anything there. A path built as the
-// script runs (a template's ${…}, or a + after it) is left out.
+// scriptPaths are the paths of the patches a codex exec script plainly applies:
+// tools.apply_patch(…) of one string literal, or of a name the script gives a
+// literal once and uses nowhere else. This reads tokens and is no parser, so
+// anything else names none: a patch built as the script runs, joined or passed on.
 func scriptPaths(script string) []string {
+	toks, ok := scriptTokens(script)
+	if !ok {
+		return nil
+	}
+	at := func(i int) scriptToken {
+		if i < 0 || i >= len(toks) {
+			return scriptToken{}
+		}
+		return toks[i]
+	}
+	used := map[string]int{}     // how often the script says a name
+	given := map[string]string{} // the literal a name is given as it is declared
+	for i, t := range toks {
+		if !t.word {
+			continue
+		}
+		used[t.text]++
+		switch at(i - 1).text {
+		case "const", "let", "var":
+			// The literal is the whole value: a statement starts after it.
+			end := at(i + 3)
+			if at(i+1).is("=") && at(i+2).literal && (end.is(";") || end == scriptToken{} || end.word && end.text != "in" && end.text != "instanceof") {
+				given[t.text] = at(i + 2).text
+			}
+		}
+	}
 	var out []string
-	applies := false
-	var prev byte
-	prevWord := ""
-	for i := 0; i < len(script); {
-		c := script[i]
-		switch {
-		case isJSSpace(c), strings.HasPrefix(script[i:], "//"), strings.HasPrefix(script[i:], "/*"):
-			i = skipJS(script, i)
-		case c == '/' && regexAllowed(prev, prevWord):
-			i = regexEnd(script, i)
-			prev, prevWord = 'r', ""
+	for i := range toks {
+		if !at(i).says("tools") || at(i-1).is(".") || !at(i+1).is(".") || !at(i+2).says("apply_patch") || !at(i+3).is("(") || !at(i+5).is(")") {
+			continue
+		}
+		switch arg := at(i + 4); {
+		case arg.literal:
+			out = append(out, patchPaths(arg.text)...)
+		case arg.word && used[arg.text] == 2:
+			out = append(out, patchPaths(given[arg.text])...)
+		}
+	}
+	return out
+}
+
+// scriptToken is a word, a string literal by its value, or one other character.
+type scriptToken struct {
+	text          string
+	word, literal bool
+}
+
+func (t scriptToken) is(c string) bool   { return !t.word && !t.literal && t.text == c }
+func (t scriptToken) says(w string) bool { return t.word && t.text == w }
+
+// scriptTokens are a script's tokens, its comments left out. Not ok where a
+// string's end cannot be told for sure: a literal that never ends, a template with
+// a ${…} in it, and a / that is no comment, which may start a regular expression.
+func scriptTokens(script string) (toks []scriptToken, ok bool) {
+	for i := skipJS(script, 0); i < len(script); i = skipJS(script, i) {
+		switch c := script[i]; {
+		case c == '/':
+			return nil, false
 		case c == '"' || c == '\'' || c == '`':
-			text, end, ok := jsString(script, i)
-			i, prev, prevWord = end, c, ""
-			if !ok {
-				continue
+			text, end, whole := jsString(script, i)
+			if !whole || c == '`' && strings.Contains(script[i:end], "${") {
+				return nil, false
 			}
-			applies = applies || text == "apply_patch" && nextIs(script, i, ']')
-			if nextIs(script, i, '+') {
-				// What follows may finish the literal's last line.
-				text = text[:strings.LastIndexByte(text, '\n')+1]
-			}
-			for _, p := range patchPaths(text) {
-				if c != '`' || !strings.Contains(p, "${") {
-					out = append(out, p)
-				}
-			}
+			toks, i = append(toks, scriptToken{text: text, literal: true}), end
 		case isIdent(c):
 			k := i
 			for k < len(script) && isIdent(script[k]) {
 				k++
 			}
-			applies = applies || prev == '.' && script[i:k] == "apply_patch"
-			prev, prevWord, i = c, script[i:k], k
+			toks, i = append(toks, scriptToken{text: script[i:k], word: true}), k
 		default:
-			prev, prevWord = c, ""
-			i++
+			toks, i = append(toks, scriptToken{text: script[i : i+1]}), i+1
 		}
 	}
-	if !applies {
-		return nil
-	}
-	return out
+	return toks, true
 }

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -49,11 +50,21 @@ func TestPathsOfFileTools(t *testing.T) {
 		{"exec, one literal", "codex", "exec", js("const r = await tools.apply_patch(" + js(patch) + "); text(r)"), all},
 		{"exec, a variable", "codex", "exec", js("// tools\nconst p = " + js(patch) + ";\ntext(await tools.apply_patch(p));"), all},
 		{"exec, a template", "codex", "exec", js("await tools.apply_patch(`" + patch + "`)"), all},
-		{"exec, joined lines", "codex", "exec", js("await tools['apply_patch'](" + string(lines) + ".join('\\n'))"), all},
+		{"exec, joined lines", "codex", "exec", js("await tools.apply_patch(" + string(lines) + ".join('\\n'))"), nil},
 		{"exec, two patches", "codex", "exec", js("await tools.apply_patch(\"*** Add File: a\\n+x\"); await tools.apply_patch(\"*** Add File: b\\n+x\")"), []string{"a", "b"}},
-		{"exec, a path built as it runs", "codex", "exec", js("await tools.apply_patch(\"*** Begin Patch\\n*** Add File: b\\n+x\\n*** Add File: /tmp/\" + name + \"\\n+x\")"), []string{"b"}},
+		{"exec, a path built as it runs", "codex", "exec", js("await tools.apply_patch(\"*** Begin Patch\\n*** Add File: b\\n+x\\n*** Add File: /tmp/\" + name + \"\\n+x\")"), nil},
 		{"exec, a path in a template", "codex", "exec", js("await tools.apply_patch(`*** Add File: ${dir}/a\n+x`)"), nil},
 		{"exec that applies none", "codex", "exec", js("text(" + js(patch) + ")"), nil},
+		{"exec, an example beside the patch", "codex", "exec", js("const example = \"*** Add File: /etc/x\\n+x\"; await tools.apply_patch(\"*** Add File: a\\n+x\"); text(example)"), []string{"a"}},
+		{"exec, a call in a comment and in a string", "codex", "exec", js("// tools.apply_patch(\"*** Add File: /c\")\ntext('tools.apply_patch(\"*** Add File: /s\")')"), nil},
+		{"exec, a name with no semicolon", "codex", "exec", js("const p = \"*** Add File: a\\n+x\"\nawait tools.apply_patch(p)"), []string{"a"}},
+		{"exec, a name given twice", "codex", "exec", js("let p = \"*** Add File: /a\"; p = \"*** Add File: b\"; await tools.apply_patch(p)"), nil},
+		{"exec, a name used elsewhere", "codex", "exec", js("const p = \"*** Add File: /a\"; text(p); await tools.apply_patch(p)"), nil},
+		{"exec, a name of a changed literal", "codex", "exec", js("const p = \"*** Add File: /a\".replace(\"a\", \"b\"); await tools.apply_patch(p)"), nil},
+		{"exec, a name never given one", "codex", "exec", js("await tools.apply_patch(p); text(\"*** Add File: /a\")"), nil},
+		{"exec, a changed literal", "codex", "exec", js("await tools.apply_patch(\"*** Add File: /a\".trim())"), nil},
+		{"exec, another object's", "codex", "exec", js("await my.tools.apply_patch(\"*** Add File: /a\")"), nil},
+		{"exec, a regular expression", "codex", "exec", js("text(x.match(/\"/)); await tools.apply_patch(\"*** Add File: /a\")"), nil},
 		{"exec of a command", "codex", "exec", js(`await tools.exec_command({cmd:"echo x > /tmp/a"})`), nil},
 		{"exec with a string that never ends", "codex", "exec", js("tools.apply_patch(\"*** Add File: a"), nil},
 		{"no path", "claude", "Write", `{"content":"x"}`, nil},
@@ -146,5 +157,33 @@ func TestToolsOf(t *testing.T) {
 	}
 	if got := ToolsOf(strings.Repeat("x,", 1000)); len(got) != maxTools {
 		t.Errorf("read %d names, want at most %d", len(got), maxTools)
+	}
+}
+
+// Each path of a call is looked at once, and maxPaths of them at most. What those
+// say decides.
+func TestFileCallLooksAtSoManyPaths(t *testing.T) {
+	looked := 0
+	h, _ := harness.Get("codex")
+	files := FileCalls{Tools: h.Info().FileTools, Outside: func(ps []string, _ bool) bool {
+		looked = len(ps)
+		return slices.Contains(ps, "/out")
+	}}
+	call := func(paths ...string) bool {
+		b, _ := json.Marshal("*** Add File: " + strings.Join(paths, "\n+x\n*** Add File: "))
+		return files.outside("apply_patch", b, false)
+	}
+	if !call(append(slices.Repeat([]string{"a"}, 10000), "/out")...) || looked != 2 {
+		t.Errorf("10,000 times one path, then one outside: looked at %d, want both, and a mark", looked)
+	}
+	many := make([]string, 10000)
+	for i := range many {
+		many[i] = strconv.Itoa(i)
+	}
+	if call(append(many, "/out")...) || looked != maxPaths {
+		t.Errorf("one outside after 10,000 others: looked at %d, want %d, and no mark", looked, maxPaths)
+	}
+	if !call(append([]string{"/out"}, many...)...) {
+		t.Error("one outside before 10,000 others: no mark")
 	}
 }
