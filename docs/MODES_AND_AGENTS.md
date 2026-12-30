@@ -186,10 +186,10 @@ on a machine that holds none of your keys.
   with any word AgentBus does not know. You can take such lines off, and still
   make and change the keys below.
 - **A machine needs nothing for it:** no srt, no Node.js and, on Linux, no bwrap,
-  socat, ripgrep or AppArmor profile.
+  socat, ripgrep or AppArmor profile. A release from 0.8 carries none of them.
 - **The build cache each agent had in the box** is not used. A turn uses your
   account's own caches. The runner clears an old one after 24 hours, or sooner
-  when the disk is tight.
+  when the disk is tight. 0.8 is the one release that clears them.
 - **Old turns in the record** still say which wall they had, in `wall` on
   `turn.started`. Each new turn says `direct`.
 

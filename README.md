@@ -259,7 +259,7 @@ once.
 
 ## Upgrading
 
-Read the two notes below first. Then install again the way you installed, and restart
+Read the notes below first. Then install again the way you installed, and restart
 `agentbus up`:
 
 - **Install script:** run the same `curl ... | sh` line. It replaces the binary.
@@ -268,6 +268,13 @@ Read the two notes below first. Then install again the way you installed, and re
 Your sessions and settings stay as they are. If you run runners on other
 machines, upgrade them too: control gives no work to a runner older than 0.7.7,
 and the machine's row says so.
+
+**From 0.7.8:** the tools of the box that 0.7.8 kept beside the binary stay where
+they are, so a runner of 0.7.8 that still runs keeps them. After an install
+script, they are in `libexec/agentbus-tools` beside the binary's folder: remove it
+once no runner of 0.7.8 runs. With Homebrew they are in the old version's folder,
+which Homebrew's own cleanup removes. Update through 0.8: it is the one release
+whose runners clear the build caches agents had in the box, up to 1.3 GB each.
 
 **If you used Copy, finish with your copies on 0.7.6.** Copy is gone in 0.7.7.
 Let the turns that work in a copy end, and let running Applies finish. Then apply
