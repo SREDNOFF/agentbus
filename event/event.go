@@ -647,7 +647,7 @@ type Event struct {
 	Usage        *Usage   `json:"usage,omitempty" doc:"On model.responded: absent when the vendor sent none, never zeros."`
 	LatencyMS    *int64   `json:"latency_ms,omitempty"`
 	Status       int      `json:"status,omitempty" doc:"The HTTP status of the vendor's reply. Absent on a call the agent closed before the vendor replied, as when its turn is stopped."`
-	Error        string   `json:"error,omitempty" doc:"Why it failed or was refused, such as the vendor's own error message. On an event of an on or an automation, AgentBus's own reason (error_of) is sent whole to a reader who may read the automation and the key the run or the start acted with, and to that key itself; to any other it is one fixed sentence. Anything in it shaped like a credential (an API key, a token, a value named as a secret) is replaced by [hidden], as in every field that says why something ended. A credential AgentBus handled (a key or token it sent, got or gave a turn) is replaced by [hidden] in the vendor and tool text of every event too, the conversation included. A file's content and diff in a turn's changes are the person's own and may keep one (SECURITY.md)."`
+	Error        string   `json:"error,omitempty" doc:"Why it failed or was refused, such as the vendor's own error message. On an event of an on or an automation, AgentBus's own reason (error_of) is sent whole to a reader who may read the automation and the key the run or the start acted with, and to that key itself; to any other it is one fixed sentence. A credential AgentBus handled (a key or token it sent, got or gave a turn) is replaced by [hidden] in it, as in the vendor and tool text of every event, the conversation included. What an agent or a tool prints itself is recorded as it prints it. A file's content and diff in a turn's changes are the person's own and may keep one (SECURITY.md)."`
 	// ErrorOf is told where Error is written, never read out of its text.
 	ErrorOf *ErrorOf `json:"error_of,omitempty" doc:"Who wrote error: on an event of an on or an automation, on a run.ended whose error is the agent's own line, on a model.responded whose call the vendor refused (a status other than 200), and on an integration.completed that ended because its caller had (agentbus, stopped). Absent from one of these: agentbus. Other events do not say."`
 	// ErrorType and RequestID, on a failed model.responded: what the vendor's
@@ -929,12 +929,12 @@ type Event struct {
 
 	// ErrorTail, only on a run's run.ended of a child that exited with
 	// an error and was not stopped: the last lines it wrote to stderr, and
-	// the error of its stdout that Error does not hold whole, bounded, with anything shaped like a secret hidden.
+	// the error of its stdout that Error does not hold whole, bounded, with every credential AgentBus handled hidden.
 	// Output and OutputBytes, only on the run.ended of a turn with no model
 	// (agent shell): the end of what its command line wrote.
 	Output      string `json:"output,omitempty" doc:"On the run.ended of a turn with no model (agent shell): the end of what its command line wrote to stdout and stderr together, at most 16 KiB, as valid UTF-8."`
 	OutputBytes int64  `json:"output_bytes,omitempty" doc:"With output: all the bytes the command line wrote, kept or not."`
-	ErrorTail   string `json:"error_tail,omitempty" doc:"On a run's run.ended of an agent that exited with an error: the last lines it wrote to stderr, at most 20 lines and 2 KiB, with anything shaped like a token or key replaced by [hidden]. When error does not hold all of an error the agent wrote on its stdout (such as claude's result with is_error), because plain words stand in its place or it is longer than error's one line of 300 bytes, all of it is the last here, within the same bounds. Absent when it exited 0, was stopped, or wrote nothing there, and when all it kept is one line whose start was cut (it may begin inside a secret)."`
+	ErrorTail   string `json:"error_tail,omitempty" doc:"On a run's run.ended of an agent that exited with an error: the last lines it wrote to stderr, at most 20 lines and 2 KiB, with every credential AgentBus handled replaced by [hidden]. When error does not hold all of an error the agent wrote on its stdout (such as claude's result with is_error), because plain words stand in its place or it is longer than error's one line of 300 bytes, all of it is the last here, within the same bounds. Absent when it exited 0, was stopped, or wrote nothing there, and when all it kept is one line whose start was cut (it may begin inside a secret)."`
 	// State, only on a run's run.ended: how the turn ended, as the
 	// turn list says it (finished, failed or stopped). With failed, Error
 	// says why (ErrorLine).
