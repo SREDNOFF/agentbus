@@ -149,7 +149,7 @@ and every review checks against it. The rules below say how they apply to this c
   - `queue/` never uses `jobs/`, `runner/` or `api/`; `jobs/` never `runner/` or `api/`; `runner/`
     never `api/`.
   - No control package imports `folders/`, `runner/` or `wall/`.
-  - `wall/` uses `proctag/` and nothing of control, the queue side, `run/` or `folders/`.
+  - `wall/` (what is left of the box: the tools bundle's lock) uses nothing of the module.
   - `credentials/` uses `redact/`, `clock/` and `tokenshape/` only. `integration/` uses
     `credentials/`, `redact/` and `policy/`, and nothing of the turn, queue, record or folder side.
   - No package imports a library that reads git's formats. Only tests use `racetest/`.

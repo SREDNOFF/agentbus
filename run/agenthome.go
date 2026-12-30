@@ -56,10 +56,9 @@ func (a AgentHomes) Record(agent ids.AgentID) string {
 
 // Own is agent's home in Dir, whether it is one this runner made and may
 // use (its record in Made is a regular file, and the home a folder, not a
-// link), and whether a name is there without being one (planted). A walled
-// turn cannot make a name in Dir (its writes are an allow-list,
-// wall.Spec.Writable), but a Direct turn runs with no wall and can, so a
-// folder there with no record is never used, and, unlike a session's, never
+// link), and whether a name is there without being one (planted). A turn
+// runs with no wall and can make a name in Dir, so a folder there with no
+// record is never used, and, unlike a session's, never
 // removed: what is in a folder there may be an agent's (his answer 6,
 // 2026-12-17).
 func (a AgentHomes) Own(agent ids.AgentID) (dir string, ok, planted bool) {

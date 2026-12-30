@@ -41,7 +41,7 @@ entry, and run the tests: `api/docs_test.go` checks that `/docs` serves the file
 ### golang.org/x/sys v0.50.0
 
 - What: system calls the standard library does not offer: the terminal and socket calls of the
-  command (`cmd/agentbus`); the wall's start (`wall/`); the process table on macOS (`run/`) and a turn's tag on
+  command (`cmd/agentbus`); the process table on macOS (`run/`) and a turn's tag on
   its processes (`proctag/`); locked files and disk sizes (`runner/`); and the record's size
   (`store/`).
 - Source: https://go.googlesource.com/sys
@@ -92,8 +92,8 @@ Not in the binary. The release tarball and the Homebrew formula carry them in
 `libexec/agentbus-tools/<bundle>`, beside `bin/agentbus`: AgentBus's tools bundle, in a folder
 named by the bundle's own number. Paths below are inside that folder. `tools/pack-tools.sh`
 builds the bundle for each platform from `wall/tools.lock`, which pins each source by its sha256
-and each unpacked bundle by `wall.Sum`; `agentbus` is built with the same lock and refuses a bundle
-that does not match it. A person installs none of them. Each one's licence text ships inside the
+and each unpacked bundle by `wall.Sum`. Since 0.7.9 `agentbus` uses none of it. A person installs
+none of them. Each one's licence text ships inside the
 bundle, in the tool's own folder.
 
 ### Node.js 22.23.5

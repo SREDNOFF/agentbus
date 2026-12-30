@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -25,10 +24,6 @@ var timeCalls = map[string][]string{
 // The methods product code may not call on any value: a deadline on a
 // connection fails a read that was only slow.
 var deadlineMethods = []string{"SetDeadline", "SetReadDeadline", "SetWriteDeadline"}
-
-// The timers a Node file may not start (wall/launch.mjs): checked by a
-// match on its text, as Go's parser cannot read it.
-var nodeTimers = regexp.MustCompile(`\b(setTimeout|setInterval|Date\.now|performance\.now)\s*\(`)
 
 // clockAllowed counts, per file, the calls above it still makes, with the
 // reason (the verdicts of the time-limits design). The list only shrinks: a
@@ -82,10 +77,9 @@ var clockAllowed = map[string]int{
 	// The gateway: its default clock, a call's limit, the relay's dial retry.
 	"gateway/gateway.go": 5,
 	"gateway/relayed.go": 3,
-	// Calls to the outside: models, login, remote settings, wall probe, git diff (real).
+	// Calls to the outside: models, login, remote settings, git diff (real).
 	"harness/probe.go":          1,
 	"settings/remote.go":        2,
-	"wall/wall.go":              1,
 	"cmd/agentbus/keymodels.go": 1,
 	"cmd/agentbus/login.go":     3, // the login's client and poll; how long a stopped join waits to withdraw its request (real)
 	// Server header and read limits: Go's server owns the timer (real, for good).
@@ -103,8 +97,6 @@ var clockAllowed = map[string]int{
 	// A dev tool's one fetch limit (its client's Timeout), so a stalled
 	// download ends; not shipped.
 	"tools/pricecheck/main.go": 1,
-	// Node: two timers in the wall's launcher, checked by text.
-	"wall/launch.mjs": 2,
 }
 
 // TestProductLimitsUseTheClock holds every non-test file in the module to the
@@ -139,14 +131,6 @@ func TestProductLimitsUseTheClock(t *testing.T) {
 				return err
 			}
 			if len(calls) > 0 {
-				found[rel] = calls
-			}
-		case strings.HasSuffix(name, ".mjs") && !strings.Contains(rel, "/dist/"):
-			b, err := os.ReadFile(p)
-			if err != nil {
-				return err
-			}
-			if calls := nodeClockCalls(b); len(calls) > 0 {
 				found[rel] = calls
 			}
 		}
@@ -348,17 +332,6 @@ func clockCalls(name string, src []byte) ([]string, error) {
 	return out, nil
 }
 
-// nodeClockCalls lists, as "line: call", the timers a Node file starts.
-func nodeClockCalls(src []byte) []string {
-	var out []string
-	for i, line := range strings.Split(string(src), "\n") {
-		for _, m := range nodeTimers.FindAllStringSubmatch(line, -1) {
-			out = append(out, strconv.Itoa(i+1)+": "+m[1])
-		}
-	}
-	return out
-}
-
 // timeoutField says whether a field named name is a time limit the rule
 // names: one ending in Timeout (Timeout, ReadHeaderTimeout,
 // IdleConnTimeout), in a literal and in an assignment alike.
@@ -450,9 +423,6 @@ func f(c net.Conn, t time.Time, cfg Config, hc *http.Client, h holder) {
 		"41: .Timeout set; 42: IdleConnTimeout: in a literal; 44: .IdleTimeout set"
 	if g := strings.Join(got, "; "); g != want {
 		t.Fatalf("found %q\nwant  %q", g, want)
-	}
-	if got := strings.Join(nodeClockCalls([]byte("a()\nsetTimeout(r, 5); setInterval(f, 1)\nconst setTimeoutX = 1\n")), "; "); got != "2: setTimeout; 2: setInterval" {
-		t.Fatalf("found %q in the Node file", got)
 	}
 }
 

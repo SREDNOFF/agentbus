@@ -13,8 +13,7 @@ import (
 // The xcrun shim reads xcrun_db, which a walled turn's environment points
 // at the session's own cache (cacheEnv): with HOME changed it misses any
 // cache, and it writes its new one there, not in the system's temp folder,
-// which the wall refuses. No wall here, so it runs inside an agent's own
-// Copy turn too; TestRealSrtXcrunCacheInTheSessionCache is the walled one.
+// which the wall refused. It runs inside an agent's own turn in the box too.
 func TestXcrunKeepsItsCacheInTheSessionCache(t *testing.T) {
 	if _, err := os.Stat("/usr/bin/xcrun"); err != nil {
 		t.Skip("no xcrun on this machine")

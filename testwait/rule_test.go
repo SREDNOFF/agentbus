@@ -33,7 +33,6 @@ var wallAllowed = map[string]int{
 	// Slowness the test makes on purpose, as input: a slow link, a slow
 	// store, a slow reader. A slower machine only makes it slower.
 	"cmd/agentbus/command_integration_test.go": 1, // a link that holds each record 700 ms
-	"wall/launch_integration_test.go":          2, // a reader that reads late and slowly
 	// A pause that gives the system time to do a wrong thing (deliver twice,
 	// wake twice). A slow machine can only hide the wrong thing, never fail a
 	// right run. No event marks "the loop ticked again".

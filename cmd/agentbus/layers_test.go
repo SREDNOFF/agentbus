@@ -110,13 +110,11 @@ func TestPackageLayers(t *testing.T) {
 		// homefiles, which copies the policy's home_files into a session's
 		// home, uses nothing of the module.
 		{[]string{"homefiles"}, anything},
-		// wall, the wall around a turn's processes, uses nothing of the
-		// module but proctag (a turn's tag passes the wall), and only the
-		// runner side uses it: control knows a wall by its level and the
-		// runner's report, never builds one.
-		{[]string{"wall"}, append([]string{"harness", "run", "agents", "workspace", "api", "gateway", "adapter", "event",
-			"cost", "replay", "store", "body", "logfile", "settings", "cmd", "folders", "credentials",
-			"homefiles", "models", "ids"}, jobSide...)},
+		// wall, what is left of the wall around a turn's processes (the
+		// tools bundle's lock), uses nothing of the module, and only
+		// tools/toolsum uses it: control knows a wall of 0.7.8 by its level
+		// and a runner's report, never builds one.
+		{[]string{"wall"}, anything},
 		{controlSide, []string{"wall"}},
 		// testwait, the one way a test waits, proctest, how a test reads a
 		// process's state, racetest, the race setting of a test's
@@ -295,12 +293,11 @@ func TestNoPackageImportsAGitLibrary(t *testing.T) {
 // Only tests use racetest: no product package imports it, directly or
 // through another, and no product file names GORACE, so the race setting a
 // test gives its children never reaches a real agent's environment.
-// walltest, which only tests import, starts a test binary with it.
 func TestOnlyTestsUseRacetest(t *testing.T) {
 	t.Parallel()
 	const racetest = module + "/racetest"
 	for _, pkg := range packagesUnder(t, ".") {
-		if pkg == racetest || pkg == module+"/wall/walltest" {
+		if pkg == racetest {
 			continue
 		}
 		if slices.Contains(deps(t, pkg), racetest) {
