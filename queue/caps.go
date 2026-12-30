@@ -246,18 +246,13 @@ var harnessTake = `(j.session IS NOT NULL AND EXISTS (SELECT 1 FROM copies s WHE
 		WHERE json_extract(h.value, '$.name') = json_extract(j.spec, '$.agent') AND json_extract(h.value, '$.installed'))
 	OR NOT EXISTS (SELECT 1 FROM runners o, json_each(o.caps, '$.clis') h WHERE o.team = j.team AND o.seen >= ? AND o.removed IS NULL
 		AND json_extract(h.value, '$.name') = json_extract(j.spec, '$.agent') AND json_extract(h.value, '$.installed')
-		AND (COALESCE(json_extract(j.spec, '$.machine'), '') = '' OR json_extract(j.spec, '$.machine') = json_extract(o.caps, '$.machine'))
+		AND (` + jobMachine("j") + ` IS NULL OR ` + jobMachine("j") + ` = ` + machineColOf("o") + `)
 		AND NOT EXISTS (SELECT 1 FROM json_each(j.spec, '$.labels') l WHERE NOT ` + hasLabel("o", "l.value") + `))`
 
-// machineTake: a job that names a machine (spec.machine) goes to the runner
-// on that machine and no other. A session runs on the machine that holds its
-// folder. One exception keeps a session made before 0.5 going: a next job of
-// a session whose copy another machine holds (its first turn was built there
-// from a snapshot) stays with that machine (copyHeldBy). Folder jobs never take it:
-// one is always the folder's own machine's.
-var machineTake = `COALESCE(json_extract(j.spec, '$.machine'), '') = ''
-	OR json_extract(j.spec, '$.machine') = json_extract(r.caps, '$.machine')
-	OR (j.kind NOT IN ` + folderKinds + ` AND EXISTS (SELECT 1 FROM copies s WHERE s.id = COALESCE(NULLIF(json_extract(j.spec, '$.workspace'), ''), j.session) AND s.team = j.team AND ` + copyHeldBy("s", "r") + `))`
+// machineTake: a job goes to a runner on its machine (jobMachine) and no other,
+// and one with no machine yet to any. A session runs on the machine that holds its
+// folder.
+var machineTake = jobMachine("j") + ` IS NULL OR (` + machineColOf("r") + ` != '' AND ` + jobMachine("j") + ` = ` + machineColOf("r") + `)`
 
 // folderKinds are the jobs a runner does to its machine's folders, not in a
 // session's copy: they take a runner's folder places (Take), not its turn

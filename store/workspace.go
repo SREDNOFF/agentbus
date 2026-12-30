@@ -113,21 +113,26 @@ func (s *Store) Workspace(id ids.WorkspaceID) (w Workspace, found bool, err erro
 }
 
 // Place is where a session's turns run, as Places reads it: a workspace of Mode, or
-// a scratch, which has none.
+// a scratch, which has none, and the machine the record names for it, "" for none.
 type Place struct {
 	Mode    string
 	Scratch bool
+	Machine string
 }
 
-// placesSQL reads each workspace in ?1: the mode of its workspace.created, as
-// Workspace does, and whether a session of that id was made with itself as its place,
-// as ScratchAt does. Each is found by an index the query names: SQLite may else read
+// placesSQL reads each workspace in ?1: the mode and machine of its
+// workspace.created, as Workspace does, and whether a session of that id was made
+// with itself as its place, as ScratchAt does, with its machine, as ScratchMade does. Each is found by an index the query names: SQLite may else read
 // every workspace.created for each of them.
 const placesSQL = `SELECT w.value,
 	(SELECT COALESCE(json_extract(data, '$.sandbox'), 0) <> 0 FROM events INDEXED BY events_workspace
 		WHERE json_extract(data, '$.workspace') = w.value AND kind = 'workspace.created' ORDER BY seq LIMIT 1),
 	COALESCE((SELECT json_extract(data, '$.workspace') = w.value FROM events INDEXED BY events_session_kind
-		WHERE session = w.value AND kind = 'session.created' ORDER BY seq LIMIT 1), 0)
+		WHERE session = w.value AND kind = 'session.created' ORDER BY seq LIMIT 1), 0),
+	COALESCE((SELECT json_extract(data, '$.machine') FROM events INDEXED BY events_workspace
+		WHERE json_extract(data, '$.workspace') = w.value AND kind = 'workspace.created' ORDER BY seq LIMIT 1),
+		(SELECT json_extract(data, '$.machine') FROM events INDEXED BY events_session_kind
+		WHERE session = w.value AND kind = 'session.created' ORDER BY seq LIMIT 1), '')
 	FROM json_each(?1) w`
 
 // Places reads the place each of list is, in one read. One the record holds as
@@ -144,17 +149,17 @@ func (s *Store) Places(list []ids.WorkspaceID) (map[ids.WorkspaceID]Place, error
 	defer rows.Close()
 	out := map[ids.WorkspaceID]Place{}
 	for rows.Next() {
-		var ws string
+		var ws, machine string
 		var sandbox sql.NullBool
 		var own bool
-		if err := rows.Scan(&ws, &sandbox, &own); err != nil {
+		if err := rows.Scan(&ws, &sandbox, &own, &machine); err != nil {
 			return nil, fmt.Errorf("store: read places: %w", err)
 		}
 		switch {
 		case sandbox.Valid:
-			out[ids.WorkspaceID(ws)] = Place{Mode: modeOf(sandbox.Bool)}
+			out[ids.WorkspaceID(ws)] = Place{Mode: modeOf(sandbox.Bool), Machine: machine}
 		case own:
-			out[ids.WorkspaceID(ws)] = Place{Scratch: true}
+			out[ids.WorkspaceID(ws)] = Place{Scratch: true, Machine: machine}
 		}
 	}
 	if err := rows.Err(); err != nil {

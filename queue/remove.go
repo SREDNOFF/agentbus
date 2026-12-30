@@ -323,10 +323,7 @@ var removeTake = `(j.kind = 'turn' AND NOT EXISTS (SELECT 1 FROM jobs rr WHERE r
 func endRemovalsTx(tx *sql.Tx, now time.Time) error {
 	res, _ := json.Marshal(Result{Refused: MachineRemovedWhy, Status: 409, OutcomeDue: true})
 	if _, err := tx.Exec(`UPDATE jobs SET state = ?, reason = ?, result = ?, updated = ?, ended = ?
-		WHERE state = 'queued' AND kind = '`+KindRemove+`' AND (CASE WHEN json_extract(spec, '$.remove.scratch') IS NOT NULL
-			THEN EXISTS (SELECT 1 FROM copies s WHERE s.id = `+jobCopyKey("jobs")+` AND s.team = jobs.team AND `+copyMachineGone("s")+`)
-			ELSE NOT EXISTS (SELECT 1 FROM runners r WHERE r.team = jobs.team
-				AND r.removed IS NULL AND `+roleColOf("r")+` = '' AND `+machineColOf("r")+` = json_extract(jobs.spec, '$.machine')) END)`,
+		WHERE state = 'queued' AND kind = '`+KindRemove+`' AND `+machineGone("jobs.team", jobMachine("jobs")),
 		Failed, ReasonSetup, string(res), nanos(now), nanos(now)); err != nil {
 		return fmt.Errorf("queue: write job: %w", err)
 	}
