@@ -247,7 +247,9 @@ does in your terminal.
 **Every turn has a temp folder of its own,** in the box or not, and so has a
 command it hands over. `$TMPDIR` and the like name it. Two turns at once never
 share one. It goes when the turn ends, with all in it: a file that a later turn,
-or a command it hands over, needs belongs in the folder the agent works in. A tool that does not read `$TMPDIR`
+or a command it hands over, needs belongs in the folder the agent works in. The
+folders are in `/tmp`. Where that is small or kept in memory, set `TMPDIR` for
+the runner: they are then in that folder. A tool that does not read `$TMPDIR`
 writes the system's temp folder, as before; in the box that is refused. With no
 box, a turn whose temp folder cannot be made runs with the runner's own, and the
 runner's log says so (`run.temp_none`).

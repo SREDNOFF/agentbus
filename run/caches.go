@@ -304,6 +304,18 @@ func tempVars(dir string) []string {
 	return append(env, "TMPPREFIX="+filepath.Join(dir, "zsh"))
 }
 
+// turnTempVars are tempVars for a turn that starts with env. With no wall, a
+// GOTMPDIR the person set for the runner stays: Go runs what it builds there,
+// so they set it where /tmp is mounted noexec, and each build makes a folder
+// of its own in it. One equal to TMPDIR is an outer turn's (tempVars).
+func turnTempVars(env []string, dir string, walled bool) []string {
+	vars := tempVars(dir)
+	if own := envValue(env, "GOTMPDIR"); !walled && own != "" && own != envValue(env, "TMPDIR") {
+		vars = setEnv(vars, []string{"GOTMPDIR=" + own})
+	}
+	return vars
+}
+
 // envValue is the last value of key in env, or "".
 func envValue(env []string, key string) string {
 	v := ""

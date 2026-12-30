@@ -1331,7 +1331,7 @@ func (e *Engine) start(t turn) (*Turn, error) {
 	case err == nil:
 		turnTemp = tmp
 		turnTempMade()
-		cmd.Env = setEnv(cmd.Env, tempVars(turnTemp.path))
+		cmd.Env = setEnv(cmd.Env, turnTempVars(cmd.Env, turnTemp.path, t.walled))
 	case t.walled && e.cfg.Wall != nil: // with no wall to build it is refused below, for that
 		e.cfg.Logf("run.refused agent=%s reason=temp_folder", t.harness)
 		return nil, refuse(http.StatusInternalServerError, noTemp)

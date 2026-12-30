@@ -20,8 +20,8 @@ const everyTempVar = `for v in TMPDIR TMP TEMP TEMPDIR GOTMPDIR CLAUDE_CODE_TMPD
 // A turn with no box has a temp folder of its own, whatever its harness (a
 // command line's too) and wherever it works: every variable a tool reads its
 // temp folder from names it, and it is gone when the turn ends. The session
-// state a boxed OpenCode turn keeps in there stays where it was with no box:
-// the session's next turn resumes it.
+// state a boxed OpenCode turn keeps in there stays where it was with no box,
+// where the session's next turn looks for it.
 func TestAnUnboxedTurnHasItsOwnTemp(t *testing.T) {
 	names := []string{harness.Shell}
 	for _, h := range harness.All() {
@@ -34,6 +34,7 @@ func TestAnUnboxedTurnHasItsOwnTemp(t *testing.T) {
 			t.Run(name+"/"+place, func(t *testing.T) {
 				t.Setenv("HOME", realDir(t))
 				t.Setenv("XDG_DATA_HOME", "/the/persons/data")
+				t.Setenv("GOTMPDIR", "")
 				said := filepath.Join(realDir(t), "said")
 				e, st := wallEngine(t, `(`+everyTempVar+`; echo "XDG_DATA_HOME=$XDG_DATA_HOME"; [ -d "$TMPDIR" ] && echo there) > "`+said+`"; : > "$TMPDIR/left"`, nil)
 				req := Request{Harness: name, Folder: realDir(t), Prompt: "hi"}

@@ -70,6 +70,10 @@ const TurnTempRootVar = "AGENTBUS_TEST_TURN_TEMP_ROOT"
 // runner's user: /tmp/ab-<uid>. Not os.TempDir: on macOS that is a
 // /var/folders path of about 49 bytes.
 //
+// A TMPDIR the person set for the runner is kept: the root is ab-<uid> in
+// it. They chose that disk, since /tmp may be small, in memory or mounted
+// noexec. The paths are then as long as their folder makes them.
+//
 // A runner that runs inside a turn (its environment names one,
 // proctag.Turn: a scratch runner an agent started) writes no /tmp: that
 // turn's wall refuses it. Its root is ab in its own TMPDIR, the outer
@@ -96,8 +100,7 @@ func TurnTempRootOfTestBuild(getenv func(string) string) string {
 // with no root of the test's own, it is "", so no walled turn of a test's
 // runner starts in the machine's real root (review P3, 2026-12-21).
 //
-// Only a test build reads TurnTempRootVar: a release build ignores it, so
-// no setting of the environment moves a runner's turns' temp folders.
+// Only a test build reads TurnTempRootVar: a release build ignores it.
 func turnTempRoot(getenv func(string) string, testBuild bool) string {
 	if testBuild {
 		if r := getenv(TurnTempRootVar); filepath.IsAbs(r) {
@@ -105,10 +108,20 @@ func turnTempRoot(getenv func(string) string, testBuild bool) string {
 		}
 		return ""
 	}
-	if tmp := getenv("TMPDIR"); getenv(proctag.Turn) != "" && filepath.IsAbs(tmp) {
+	tmp := getenv("TMPDIR")
+	if getenv(proctag.Turn) != "" && filepath.IsAbs(tmp) {
 		return filepath.Join(tmp, "ab")
 	}
-	return "/tmp/ab-" + strconv.Itoa(os.Geteuid())
+	if !filepath.IsAbs(tmp) || systemsTemp(tmp) {
+		tmp = "/tmp"
+	}
+	return filepath.Join(tmp, "ab-"+strconv.Itoa(os.Geteuid()))
+}
+
+// systemsTemp is whether tmp is the TMPDIR macOS gives each user's session,
+// which nobody chose: /var/folders/<2>/<30>/T/.
+func systemsTemp(tmp string) bool {
+	return strings.HasPrefix(strings.TrimPrefix(filepath.Clean(tmp), "/private"), "/var/folders/")
 }
 
 // ownerFile, in a runner's folder of turns' temp folders, holds the real
