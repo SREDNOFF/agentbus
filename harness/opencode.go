@@ -253,7 +253,9 @@ func opencodePermission(t Turn) orderedRules {
 // It knows the folder by its real path only. A file in it named through a link
 // (/tmp on macOS) is an outside one to it, so each name is allowed too, after the
 // denies: its last rule that fits decides. It takes .. off a path first. A name
-// with a * or a ? would allow more than the folder, and gets no rule.
+// with a * or a ? would allow more than the folder, and gets no rule. By any
+// other link to the folder a write is refused: the runner cannot know them all,
+// and the refusal names the path.
 //
 // With edit allow alone it wrote outside and asked nothing. Its
 // external_directory rule is not the one to use: denied, it also refuses to read
