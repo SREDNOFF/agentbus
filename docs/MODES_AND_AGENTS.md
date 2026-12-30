@@ -199,9 +199,11 @@ with its key. Your own "!" line runs like your terminal.
 **Every turn has a temp folder of its own,** and so has a command it hands over.
 `$TMPDIR` and the like name it. Two turns at once never share one. It goes when
 the turn ends, with all in it: a file that a later turn, or a command it hands
-over, needs belongs in the folder the agent works in. A tool that does not read
-`$TMPDIR` writes the system's temp folder. A turn whose temp folder cannot be
-made runs with the runner's own, and the runner's log says so (`run.temp_none`).
+over, needs belongs in the folder the agent works in. The folders are in `/tmp`.
+Where that is small or kept in memory, set `TMPDIR` for the runner: they are then
+in that folder. A tool that does not read `$TMPDIR` writes the system's temp
+folder. A turn whose temp folder cannot be made runs with the runner's own, and
+the runner's log says so (`run.temp_none`).
 
 **Each tool's own checks are off.** AgentBus turns off Claude Code's, Codex's,
 OpenCode's and Antigravity's own permission checks, and Codex's own sandbox. An
@@ -270,7 +272,8 @@ A turn on a subscription uses the tool's own login on the machine that runs it: 
 `claude auth login` or `codex login` there once, or run `agy` and log in. The tool's calls still
 go through AgentBus, so every call is recorded. The Machines page shows each tool's login on each
 machine: Logged in, Not logged in, or Unknown. A turn on a machine where the tool is not logged in
-ends with a sentence that says how to log in. The rest of your setup comes along, since the turn
+ends with a sentence that says how to log in. So does a turn whose login stops working while it
+runs: it names the tool, the machine and the command to log in with, then what the tool said. The rest of your setup comes along, since the turn
 runs in your real home: `CLAUDE.md`, hooks, plugins, skills, and logins such as `gh`, `aws`,
 `ssh` and `gitconfig`.
 
@@ -289,7 +292,7 @@ no line to run for it. An agent on a key has `login: none` and never uses a logi
 A Codex or Antigravity agent with `home: agent` (`login: home`), and a Claude Code one saved
 before 0.7.8 (no `login`), on a subscription, runs on a login of its own on each machine. It
 never uses yours. Until its home on a machine is signed in, its turns there end with a sentence that
-names the machine and says where to copy its login line: the agent's page, or `GET /api/v0/runners`. The first turn there makes the home and ends so. `GET /api/v0/runners`
+names the machine and says where to copy its login line: the agent's page in the cockpit, under Logins. The first turn there makes the home and ends so. `GET /api/v0/runners`
 lists each agent home on each machine under `logins`: its path, whether it is signed in, and
 `line`, the tool's own sign-in line for that home. Run that line on the machine, as you, such as:
 
@@ -308,8 +311,8 @@ in a settings file. A machine reports a new sign-in within about a minute: a tur
 may still end so, so send it again. The agent's home never holds anything of your login,
 so signing it in never touches yours. A link to a login in its home is removed.
 
-If the tool later reads that login signed out, the agent's turn ends and says where to copy the
-login line. A login stays on the machine where it was signed in. A turn that names no machine can go
+If the tool later reads that login signed out, or it stops working while a turn runs, the turn
+ends and says where to copy the login line, then what the tool said. A login stays on the machine where it was signed in. A turn that names no machine can go
 to a machine where the home is not signed in, and then ends naming that machine: sign the home
 in there too, or name the machine. `home` cannot be changed later: to use your own login, create
 another agent with `home: person` and start a new session with it.

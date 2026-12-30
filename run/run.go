@@ -1331,7 +1331,7 @@ func (e *Engine) start(t turn) (*Turn, error) {
 	case err == nil:
 		turnTemp = tmp
 		turnTempMade()
-		cmd.Env = setEnv(cmd.Env, tempVars(turnTemp.path))
+		cmd.Env = setEnv(cmd.Env, turnTempVars(cmd.Env, turnTemp.path, t.walled))
 	case t.walled && e.cfg.Wall != nil: // with no wall to build it is refused below, for that
 		e.cfg.Logf("run.refused agent=%s reason=temp_folder", t.harness)
 		return nil, refuse(http.StatusInternalServerError, noTemp)
@@ -1984,19 +1984,28 @@ func (e *Engine) start(t turn) (*Turn, error) {
 			if r, all := resultReason(ids.Failed(), hide...); r != "" {
 				line, whole, said = r, all, true
 			}
-			// A sign-in that ran out says what to do by how the turn ran
-			// (signInRanOut), in AgentBus's words; else a known failure's
-			// plain words, else the agent's own line. Our words take the
-			// place of a line the agent wrote on its stdout, which no tail
-			// holds: it is kept there.
+			// A login or key that no longer works says how to put it right, in
+			// AgentBus's words, then what the agent said (loginEnded); else a
+			// known failure's plain words, else the agent's own line. All the
+			// agent said is in the tail when the error does not hold it.
 			//
 			// note is what is known of the kernel's memory killer while it ran: how
 			// many it stopped in the runner's cgroup, not whose. It goes after the
 			// reason, but into the tail beside a login that ran out: that is why the
 			// turn failed, and the two are too long for one line.
 			note := memoryNote(killsBefore, killsAfter, killsKnown && killsKnownAfter)
-			if ranOut := signInRanOut(h.Info(), line, runnerName, t.walled, t.ownLogin, agentHome != "" && homeLoginOf(t.agentLogin) == ownHomeLogin); ranOut != "" {
-				if why = ranOut; said {
+			status, vendorWhy, err := e.cfg.Store.LastAnswer(t.session, t.id)
+			if err != nil {
+				e.cfg.Logf("run.last_answer_unread session=%s turn=%s", t.session, t.id)
+			}
+			own := "" // the agent's own line, none when it wrote none
+			if said {
+				own = line
+			}
+			on := credential{ownLogin: t.ownLogin, homeLogin: t.ownLogin && agentHome != "" && homeLoginOf(t.agentLogin) == ownHomeLogin, access: t.access}
+			if why = loginEnded(h.Info(), own, status, vendorWhy, runnerName, on); why != "" {
+				whose = &event.ErrorOf{Author: event.ErrorAgentBus, Kind: event.WhyLogin}
+				if said {
 					tail = tailWith(tail, whole)
 				}
 				if note != "" {
