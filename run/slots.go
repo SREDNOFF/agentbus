@@ -1,7 +1,6 @@
 package run
 
 import (
-	"errors"
 	"maps"
 	"net/http"
 	"os/exec"
@@ -10,9 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/staysup/agentbus/event"
 	"github.com/staysup/agentbus/harness"
-	"github.com/staysup/agentbus/netjail"
 )
 
 // runs tracks the children the engine started.
@@ -57,10 +54,6 @@ func (rs *runs) start(cmd *exec.Cmd, startCmd func() error, session, turn string
 		return http.StatusServiceUnavailable, "the service is stopping", nil
 	}
 	if err := startCmd(); err != nil {
-		var ne *netjail.Error
-		if errors.As(err, &ne) {
-			return http.StatusInternalServerError, event.Named(ne.Error(), "the agent's network could not be closed off on this machine", func(why string) string { return why }), nil
-		}
 		return http.StatusInternalServerError, "the agent could not be started", nil
 	}
 	if rs.live == nil {
