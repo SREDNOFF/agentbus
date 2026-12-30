@@ -13,12 +13,10 @@ import (
 	"github.com/staysup/agentbus/queue"
 )
 
-// spawnWallRunner starts agentbus runner in its own process, signed in to
-// control, owning folder, with a PATH of the fake agent, the wall's stand-in
-// when equipped (wall_standin_test.go), and the system's own folders, so srt is
-// there only when equipped. Its stand-in would log each wall to log. It answers the
-// runner's machine and its data folder.
-func spawnWallRunner(t *testing.T, x *xproc, name, folder string, equipped bool, log string, extra ...string) (machine, home string) {
+// spawnOwnRunner starts agentbus runner in its own process, signed in to
+// control, owning folder, with a PATH of the fake agent and the system's own
+// folders. It answers the runner's machine and its data folder.
+func spawnOwnRunner(t *testing.T, x *xproc, name, folder string, extra ...string) (machine, home string) {
 	t.Helper()
 	home = t.TempDir()
 	signInRunner(t, x.base, x.tok, home, name)
@@ -28,12 +26,9 @@ func spawnWallRunner(t *testing.T, x *xproc, name, folder string, equipped bool,
 			t.Logf("runner %s service.log:\n%s", name, b)
 		}
 	})
-	dir := fakeAgentOnlyDir(t)
-	if equipped {
-		dir = fakeAgentDir(t)
-	}
+	dir := fakeAgentDir(t)
 	env := append(ownEnv(t).Environ(), runnerFolderEnv(home), "PATH="+dir+string(os.PathListSeparator)+"/usr/bin:/bin", "ABTEST_FAKE_AGENT=1",
-		"ANTHROPIC_BASE_URL=", "OPENAI_BASE_URL=", "CODEX_HOME="+t.TempDir(), "ABTEST_FAKE_MARK=made.txt", "ABTEST_FAKE_WALL_LOG="+log)
+		"ANTHROPIC_BASE_URL=", "OPENAI_BASE_URL=", "CODEX_HOME="+t.TempDir(), "ABTEST_FAKE_MARK=made.txt")
 	env = append(env, extra...)
 	x.spawn(t, "runner:"+name, []string{"runner", "-server", x.base, "-name", name, "-folder", folder, "-replay=false"}, env, reRunnerReady)
 	fr, err := runnerFolders(home)
@@ -65,22 +60,17 @@ func wallOf(t *testing.T, x *xproc, name string) map[string]any {
 	return nil
 }
 
-// Two machines, one with no srt and one with it, each a runner process of its own
-// with control. Both take every turn: of an agent stored with the box, on Claude
-// Code and on codex, and a command. No turn waits for a wall or is refused for one,
-// neither runner reports one, and none is built where srt is there: each turn's
-// start says direct.
+// A runner process of its own with control takes every turn: of an agent
+// stored with the box, on Claude Code and on codex, and a command. No turn
+// waits for a wall or is refused for one, the runner reports none, and each
+// turn's start says direct.
 func TestXProcAMachineWithoutSrtTakesEveryTurn(t *testing.T) {
 	t.Parallel()
 	x := startServerEnv(t, nil, "claude", "codex")
-	log := filepath.Join(t.TempDir(), "walls.jsonl")
-	at := map[string]string{} // the machine's folder, by its runner's name
+	at := map[string]string{"bare": realTemp(t)} // the machine's folder, by its runner's name
 	machines := map[string]string{}
-	for name, srt := range map[string]bool{"bare": false, "equipped": true} {
-		at[name] = realTemp(t)
-		machines[name], _ = spawnWallRunner(t, x, name, at[name], srt, log, x.agentEnv...)
-	}
-	x.waitFolders(2)
+	machines["bare"], _ = spawnOwnRunner(t, x, "bare", at["bare"], x.agentEnv...)
+	x.waitFolders(1)
 	stored := map[string]string{"shell": "shell"}
 	var left []ids.AgentID
 	for _, h := range []string{"claude", "codex"} {
@@ -109,8 +99,5 @@ func TestXProcAMachineWithoutSrtTakesEveryTurn(t *testing.T) {
 		if w := wallOf(t, x, name); w != nil {
 			t.Errorf("runner %s reports a wall: %v", name, w)
 		}
-	}
-	if b, err := os.ReadFile(log); err == nil {
-		t.Errorf("a runner built a wall: %s", b)
 	}
 }

@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -46,30 +45,6 @@ func TestGoTelemetryInTheSessionCache(t *testing.T) {
 	}
 	if got := goTelemetryHome("linux"); got != ".config/go/telemetry" {
 		t.Errorf("Linux: %q", got)
-	}
-}
-
-// The machine's folders go just ahead of /usr/bin, each once: what is ahead
-// of /usr/bin stays ahead, and a PATH with no /usr/bin is left as it is.
-func TestWallPathGoesAheadOfUsrBin(t *testing.T) {
-	dev := []string{"/Dev/usr/bin"}
-	for path, want := range map[string]string{
-		"/usr/bin:/bin":                           "/Dev/usr/bin:/usr/bin:/bin",
-		"/opt/homebrew/bin:/usr/bin:/bin":         "/opt/homebrew/bin:/Dev/usr/bin:/usr/bin:/bin",
-		"/Dev/usr/bin:/opt/homebrew/bin:/usr/bin": "/opt/homebrew/bin:/Dev/usr/bin:/usr/bin",
-		"/opt/homebrew/bin:/bin":                  "/opt/homebrew/bin:/bin",
-		"":                                        "",
-	} {
-		if got := wallPath(dev, path); got != want {
-			t.Errorf("wallPath(%q) = %q, want %q", path, got, want)
-		}
-	}
-}
-
-// The scratch line names $TMPDIR and a mktemp template there.
-func TestScratchLineNamesTheTurnsTemp(t *testing.T) {
-	if !strings.Contains(WallScratchLine, "$TMPDIR") || !strings.Contains(WallScratchLine, `mktemp "$TMPDIR/x.XXXXXX"`) {
-		t.Errorf("the scratch line %q names no mktemp template under $TMPDIR", WallScratchLine)
 	}
 }
 

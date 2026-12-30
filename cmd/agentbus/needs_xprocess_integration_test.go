@@ -34,7 +34,7 @@ func TestXProcAMissingNeedsHowEndsTheTurn(t *testing.T) {
 		}
 	}
 	x := startServerEnv(t, []string{"AGENTBUS_TEST_PACKAGES=" + reg})
-	x.setAgentEnv("PATH=" + fakeAgentOnlyDir(t, "claude") + ":/usr/bin:/bin")
+	x.setAgentEnv("PATH=" + fakeAgentDir(t, "claude") + ":/usr/bin:/bin")
 	x.addRunner("box", t.TempDir())
 	f := x.folders()[0]
 	if code, raw := x.do("PUT", "/api/v0/runners/"+f.Machine+"/labels/codex", nil); code != http.StatusOK {
@@ -142,7 +142,7 @@ func TestXProcATurnWaitsForTheMachineItsPackageNeeds(t *testing.T) {
 func TestXProcAnAgentFromAFileRunsWhereItsNeedsAre(t *testing.T) {
 	t.Parallel()
 	x := startServerEnv(t, nil, "claude")
-	x.setAgentEnv("PATH="+fakeAgentOnlyDir(t, "claude")+":/usr/bin:/bin", "ABTEST_FAKE_MARK=made.txt")
+	x.setAgentEnv("PATH="+fakeAgentDir(t, "claude")+":/usr/bin:/bin", "ABTEST_FAKE_MARK=made.txt")
 	x.addRunner("without")
 	x.addRunner("with")
 	with, ok := x.runnerNamed("with")

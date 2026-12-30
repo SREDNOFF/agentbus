@@ -53,7 +53,7 @@ func writesFor(h harness.Harness, folder string, protect []string) (w Writes, wh
 	return w, why
 }
 
-// limitsFor is writesFor, and whether a turn with no wall runs with its harness's
+// limitsFor is writesFor, and whether a turn runs with its harness's
 // own limits off (harness.Turn.NoLimits). They are off for every agent, one saved
 // before 0.7.8 and one with home person too: no agent is boxed, and each is
 // trusted as the person whose account it runs on. They stay on in two places: in a
@@ -63,9 +63,9 @@ func writesFor(h harness.Harness, folder string, protect []string) (w Writes, wh
 //
 // With them off nothing is protected and no rule names a path, so a path a rule
 // could not hold (harness.Harness.Edit) is no reason to leave the folder out.
-func limitsFor(h harness.Harness, folder string, protect []string, walled, root bool) (w Writes, off bool, why string) {
+func limitsFor(h harness.Harness, folder string, protect []string, root bool) (w Writes, off bool, why string) {
 	w, why = writesFor(h, folder, protect)
-	if walled || root && h.Info().LimitsOnAsRoot {
+	if root && h.Info().LimitsOnAsRoot {
 		return w, false, why
 	}
 	folders := appendReal(nil, folder)

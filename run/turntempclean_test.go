@@ -269,17 +269,15 @@ func TestTurnTempRootInThePersonsTmpdir(t *testing.T) {
 // an outer turn's, which is its TMPDIR, does not (review P2 of #947).
 func TestTurnTempVarsKeepThePersonsGotmpdir(t *testing.T) {
 	for _, c := range []struct {
-		name   string
-		env    []string
-		walled bool
-		want   string
+		name string
+		env  []string
+		want string
 	}{
-		{"none", nil, false, "/t/a/"},
-		{"the person's", []string{"TMPDIR=/tmp", "GOTMPDIR=/var/tmp/go"}, false, "/var/tmp/go"},
-		{"an outer turn's", []string{"TMPDIR=/t/outer/", "GOTMPDIR=/t/outer/"}, false, "/t/a/"},
-		{"in the box", []string{"GOTMPDIR=/var/tmp/go"}, true, "/t/a/"},
+		{"none", nil, "/t/a/"},
+		{"the person's", []string{"TMPDIR=/tmp", "GOTMPDIR=/var/tmp/go"}, "/var/tmp/go"},
+		{"an outer turn's", []string{"TMPDIR=/t/outer/", "GOTMPDIR=/t/outer/"}, "/t/a/"},
 	} {
-		got := turnTempVars(c.env, "/t/a", c.walled)
+		got := turnTempVars(c.env, "/t/a")
 		if v := envValue(got, "GOTMPDIR"); v != c.want {
 			t.Errorf("%s: GOTMPDIR is %q, want %q", c.name, v, c.want)
 		}

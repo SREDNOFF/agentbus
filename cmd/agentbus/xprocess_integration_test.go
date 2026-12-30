@@ -53,14 +53,12 @@ var (
 	xbinErr  error
 )
 
-// removeRunFolders removes the folders made once per test run and shared by
-// its tests: the built binary's and the wall stand-in's. TestMain calls it
-// after the tests, when nothing can start from them any more.
+// removeRunFolders removes the folder made once per test run and shared by
+// its tests: the built binary's. TestMain calls it after the tests, when
+// nothing can start from it any more.
 func removeRunFolders() {
-	for _, d := range []string{xbinDir, wallStandInDir} {
-		if d != "" {
-			os.RemoveAll(d)
-		}
+	if xbinDir != "" {
+		os.RemoveAll(xbinDir)
 	}
 }
 
@@ -97,29 +95,12 @@ func agentbusBinary(t *testing.T) string {
 // fake agent (ABTEST_FAKE_AGENT). It goes on the runner's PATH, so the runner's
 // own exec.LookPath finds it, as it would find a real install. A harness left
 // out runs whatever install the machine's PATH has (a real opencode, seen
-// 2026-11-28).
+// 2026-11-28). agy is always in it, whatever harnesses names, so a runner's
+// probe never runs a real agy found on PATH further on: agy usage, its status
+// command, asks Google with the person's own sign-in. The fake answers it with
+// no clear exit unless a test sets ABTEST_FAKE_USAGE_EXIT, so agy reads
+// unknown.
 func fakeAgentDir(t *testing.T, harnesses ...string) string {
-	t.Helper()
-	dir := fakeAgentOnlyDir(t, harnesses...)
-	// The wall's stand-in (wall_standin_test.go), for a test that says no
-	// turn runs in it.
-	self, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := writeStandIn(dir, self); err != nil {
-		t.Fatal(err)
-	}
-	return dir
-}
-
-// fakeAgentOnlyDir is fakeAgentDir without the wall's stand-in: a runner
-// with it on PATH finds no srt. agy is always in it, whatever harnesses
-// names, so a runner's probe never runs a real agy found on PATH further on:
-// agy usage, its status command, asks Google with the person's own sign-in.
-// The fake answers it with no clear exit unless a test sets
-// ABTEST_FAKE_USAGE_EXIT, so agy reads unknown.
-func fakeAgentOnlyDir(t *testing.T, harnesses ...string) string {
 	t.Helper()
 	if len(harnesses) == 0 {
 		harnesses = []string{"claude", "codex", "opencode"}

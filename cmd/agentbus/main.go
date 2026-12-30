@@ -77,7 +77,6 @@ import (
 	"github.com/staysup/agentbus/settings"
 	"github.com/staysup/agentbus/store"
 	"github.com/staysup/agentbus/toolreg"
-	"github.com/staysup/agentbus/wall"
 )
 
 const (
@@ -98,11 +97,6 @@ const (
 )
 
 func main() {
-	// Run as the wall's starter, inside a Copy turn's wall, it becomes the
-	// turn's command (wall.Start): before anything else this program does.
-	if len(os.Args) > 1 && os.Args[1] == wall.StartArg {
-		wall.Start(os.Args[2:])
-	}
 	os.Exit(run(os.Args[1:], os.Getenv, os.Stdout, os.Stderr))
 }
 
@@ -428,8 +422,8 @@ type config struct {
 	home string
 	// work is a runner's work/ half: its copies and homes (runnerfolder.go).
 	work string
-	// hide are folders a runner hides whole from every walled turn besides
-	// its state/ (-hide): up's built-in runner gets control's data folder.
+	// hide are control data folders beside a runner (-hide), whose files and
+	// keys its turns are kept from: up's built-in runner gets control's.
 	hide []string
 	// runnerRoot is up's: the runner's own folder (runnerFolder), where its
 	// built-in runner keeps everything.
@@ -754,7 +748,7 @@ func start(c config) (*service, error) {
 	}
 	// A runner protects its own files in state/ (settings.Remote), and a
 	// folder it hides is a control's data folder beside it (up's built-in
-	// runner): its files and keys are protected too, for a turn with no wall.
+	// runner): its files and keys are protected too.
 	for _, h := range c.hide {
 		protect = append(append(protect, settings.DataFiles(h)...), subscriptionsProtected(subscriptionStore(h))...)
 		protect = append(protect, filepath.Join(h, secretsDir))
@@ -1121,10 +1115,9 @@ func start(c config) (*service, error) {
 		// agentbus up is the PERSONAL runner: its ordinary sessions run in the
 		// person's real home, so their setup (CLAUDE.md, hooks, plugins, aws,
 		// ssh, gitconfig) comes along (Config.Personal). The clean home dir is
-		// still made, because a personal turn that needs one — a whole-process
-		// wall (a legacy toggle), a harness whose relay writes a home file, or a
-		// continuation of a session that already has a clean home — still uses
-		// it (run/run.go decides per turn).
+		// still made, because a personal turn that needs one — a harness whose
+		// relay writes a home file, or a continuation of a session that already
+		// has a clean home — still uses it (run/run.go decides per turn).
 		homes, err := makeWork(c.work)
 		if err != nil {
 			ln.Close()
@@ -1133,28 +1126,11 @@ func start(c config) (*service, error) {
 			closeQ()
 			return nil, err
 		}
-		// Every walled turn runs in a wall (package wall) that writes only its
-		// own folders and each agent CLI's state, and hides the runner's
-		// state/ whole, and each folder it was told to hide (-hide: up's
-		// control data folder). What a turn uses (its scratch, cache,
-		// home) is in work/, where it reads only its own. The person's
-		// folders (folders.json) are on no list: they are shown, and the
-		// allow-list refuses them as it refuses all else.
-		//
 		// A turn's temp folder is in the machine's short root of them
-		// (engine.TurnTempRoot), in a folder of this runner's own: the wall
-		// hides the root whole, every runner's turns in it, and opens the
-		// turn's own folder only.
+		// (engine.TurnTempRoot), in a folder of this runner's own.
 		tempRoot := engine.TurnTempRoot(c.getenvOr())
-		wallFolders := func() (own, data []string) {
-			own = []string{c.work}
-			if tempRoot != "" { // "" in a test build given no root: no walled turn starts
-				own = append(own, tempRoot)
-			}
-			return own, append([]string{c.home}, c.hide...)
-		}
 		eng, err = engine.New(engine.Config{Store: st, History: engineHistory, RunnerName: runnerName, BaseURL: baseURL, UserHome: c.userHome, ReplayBase: replayBase, AgentName: agentName, Homes: homes, HomesMade: filepath.Join(c.home, homesMadeDir), AgentHomes: agentHomesIn(c.work), Personal: c.builtin != nil,
-			Wall: copyWall(c.lookPath), WallEnv: wall.Environ, WallPath: wall.MachinePath(), WallFolders: wallFolders, WallFiles: filepath.Join(c.home, wallFilesDir), TreeDir: filepath.Join(c.home, treesDir), ToolsFiles: filepath.Join(c.home, toolsFilesDir),
+			TreeDir: filepath.Join(c.home, treesDir), ToolsFiles: filepath.Join(c.home, toolsFilesDir),
 			TurnTempRoot: tempRoot, TurnTempOwner: c.home, KeychainHas: engine.KeychainHas, Settings: cfgStore, Protect: protect, Wire: runWire(c.getenv, c.environ, c.lookPath, versions.read), RunGrace: c.runGrace, DoneGrace: c.doneGrace, Logf: svcLog.Printf,
 			RunLog: func(session string, data []byte) {
 				// The session id is the service's own hex, so it is a plain
@@ -1940,56 +1916,6 @@ func (c config) cloudCodeOr() *url.URL {
 	return mustParse(cloudCode)
 }
 
-// findWall finds what builds a wall. No turn asks for one (#915), so nothing
-// calls it but this package's tests, which swap it for a stand-in
-// (wall_standin_test.go).
-var findWall = wall.Find
-
-// copyWall builds a turn's wall with srt, found through look on each
-// turn: what the engine runs in place of the harness, in the shape the turn
-// came with (engine.Wall.NoSockets). Its errors are fixed wording.
-func copyWall(look func(string) (string, error)) func(engine.Wall, []string) ([]string, string, error) {
-	return func(w engine.Wall, argv []string) ([]string, string, error) {
-		found, err := findWall(look)
-		if err != nil {
-			return nil, "", err
-		}
-		args, sum, err := found.Command(w.Dir, wallSpec(w), argv)
-		if err != nil {
-			return nil, "", wallError(err)
-		}
-		return args, sum, nil
-	}
-}
-
-// wallSpec is the wall of a turn, as the engine describes it (copyWall).
-func wallSpec(w engine.Wall) wall.Spec {
-	return wall.Spec{Level: w.Level, Dir: w.Folder, Keep: w.Keep, State: wallState(w.State), Home: w.Home, Own: w.Own, Data: w.Data, Read: w.Read, Hide: w.Hide, NoSockets: w.NoSockets, Lift: w.Lift}
-}
-
-// wallError is why a wall was not built, in fixed words, each cause told
-// apart: only a write that failed says so, and a refusal by the check of the
-// wall's settings (wall.Check) says it was refused.
-func wallError(err error) error {
-	switch {
-	case errors.Is(err, wall.ErrScratchPath):
-		return errors.New("the session's scratch folder is not where it should be on this machine (a link is on the way to it), so no wall was built and the turn did not start")
-	case errors.Is(err, wall.ErrInData):
-		return errors.New("a folder this turn uses is inside a folder every walled turn is kept out of, the runner's state folder or control's data folder: set AGENTBUS_RUNNER_HOME to a folder outside AGENTBUS_HOME")
-	case errors.Is(err, wall.ErrOverOwn):
-		return errors.New("the folder this turn works in holds AgentBus's own folders, which the wall could not keep it from writing: use a folder that does not")
-	case errors.Is(err, wall.ErrPattern):
-		return errors.New("the check of its settings refused them: a path in them has a character the wall reads as a pattern (*, ?, [ or ])")
-	case errors.Is(err, wall.ErrUnprotected):
-		return errors.New("the check of its settings refused them: it could not show that they keep the turn out of every protected folder")
-	case errors.Is(err, wall.ErrWay):
-		return errors.New("a folder on the way to the turn's own folders could not be read, or is a link")
-	case errors.Is(err, wall.ErrFiles):
-		return errors.New("its settings could not be written")
-	}
-	return errors.New("it could not be built")
-}
-
 // testPackages is the folder of fixture packages a test names, or "". Never in
 // a release: packages say where an integration's secret goes.
 func testPackages(getenv func(string) string) string {
@@ -2006,10 +1932,6 @@ const subscriptionsDir = "subscriptions"
 // secretsDir is where control's secret store keeps each secret, one file
 // per name (credentials.Files), in its data folder.
 const secretsDir = "secrets"
-
-// wallFilesDir is where a runner makes each Copy turn's wall files, in its
-// data folder (engine.Config.WallFiles).
-const wallFilesDir = "walls"
 
 // toolsFilesDir is where a runner keeps the tool server files of a turn
 // with no wall, in its state folder, which every wall hides whole
@@ -2611,15 +2533,6 @@ func handler(g *gateway.Gateway) http.Handler {
 		return nil
 	}
 	return g
-}
-
-// wallState is a turn's state paths as the wall takes them (run.Wall.State).
-func wallState(list []harness.StatePath) []wall.Rooted {
-	out := make([]wall.Rooted, len(list))
-	for i, p := range list {
-		out[i] = wall.Rooted{Root: p.Root, Rel: p.Rel}
-	}
-	return out
 }
 
 // limitAfter is the clock of a turn's time limit on this runner: the

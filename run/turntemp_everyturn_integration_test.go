@@ -17,12 +17,12 @@ import (
 // is given, one a line.
 const everyTempVar = `for v in TMPDIR TMP TEMP TEMPDIR GOTMPDIR CLAUDE_CODE_TMPDIR TMPPREFIX; do eval "echo $v=\$$v"; done`
 
-// A turn with no box has a temp folder of its own, whatever its harness (a
+// A turn has a temp folder of its own, whatever its harness (a
 // command line's too) and wherever it works: every variable a tool reads its
-// temp folder from names it, and it is gone when the turn ends. The session
-// state a boxed OpenCode turn keeps in there stays where it was with no box,
-// where the session's next turn looks for it.
-func TestAnUnboxedTurnHasItsOwnTemp(t *testing.T) {
+// temp folder from names it, and it is gone when the turn ends. OpenCode's
+// session state stays where it was (XDG_DATA_HOME), where the session's next
+// turn looks for it.
+func TestATurnHasItsOwnTemp(t *testing.T) {
 	names := []string{harness.Shell}
 	for _, h := range harness.All() {
 		if n := h.Info().Name; !slices.Contains(names, n) {
@@ -36,7 +36,7 @@ func TestAnUnboxedTurnHasItsOwnTemp(t *testing.T) {
 				t.Setenv("XDG_DATA_HOME", "/the/persons/data")
 				t.Setenv("GOTMPDIR", "")
 				said := filepath.Join(realDir(t), "said")
-				e, st := wallEngine(t, `(`+everyTempVar+`; echo "XDG_DATA_HOME=$XDG_DATA_HOME"; [ -d "$TMPDIR" ] && echo there) > "`+said+`"; : > "$TMPDIR/left"`, nil)
+				e, st := scriptEngine(t, `(`+everyTempVar+`; echo "XDG_DATA_HOME=$XDG_DATA_HOME"; [ -d "$TMPDIR" ] && echo there) > "`+said+`"; : > "$TMPDIR/left"`)
 				req := Request{Harness: name, Folder: realDir(t), Prompt: "hi"}
 				if place == "scratch" {
 					req.NewSession = "0123456789abcdef"
@@ -63,17 +63,17 @@ func TestAnUnboxedTurnHasItsOwnTemp(t *testing.T) {
 	}
 }
 
-// A turn with no box whose temp folder cannot be made starts all the same,
+// A turn whose temp folder cannot be made starts all the same,
 // with the runner's own temp folder, as before it had one, and the log says
-// so. A boxed one is refused (TestCopyTurnRefusedWithoutItsOwnTemp).
-func TestAnUnboxedTurnStartsWithoutItsOwnTemp(t *testing.T) {
+// so.
+func TestATurnStartsWithoutItsOwnTemp(t *testing.T) {
 	t.Setenv("HOME", realDir(t))
 	was := realDir(t)
 	t.Setenv("TMPDIR", was)
 	folder := realDir(t)
 	var mu sync.Mutex
 	var log []string
-	e, st := wallEngineEnv(t, `echo "$TMPDIR" > tmpdir`, nil, nil, func(c *Config) {
+	e, st := scriptEngine(t, `echo "$TMPDIR" > tmpdir`, func(c *Config) {
 		c.TurnTempRoot = ""
 		c.Logf = func(f string, _ ...any) { mu.Lock(); log = append(log, f); mu.Unlock() }
 	})

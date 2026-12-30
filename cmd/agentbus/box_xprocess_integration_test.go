@@ -273,17 +273,12 @@ func TestXProcAnOlderControlsBoxedJobRunsWithNoWall(t *testing.T) {
 		}}
 	srv := httptest.NewServer(p)
 	t.Cleanup(srv.Close)
-	log := filepath.Join(t.TempDir(), "walls.jsonl")
-	x.setAgentEnv("ABTEST_FAKE_WALL_LOG=" + log)
 	x.addRunnerVia(srv.URL, "far", realTemp(t))
 	session, _ := sessionIn(t, x, x.folders()[0])
 	st := startAs(t, x, x.tok, session, claudeAgent(t, x, "Open"), "hi")
 	state, why := waitEndedState(t, x, st.Turn)
 	if l := wallLevelOf(t, x, session, st.Turn); state != queue.TurnCompleted || l != "direct" || rewrote.Load() == 0 {
 		t.Errorf("a boxed job: %s %q, wall %q, %d rewritten; want it run with none", state, why, l, rewrote.Load())
-	}
-	if b, err := os.ReadFile(log); err == nil {
-		t.Errorf("the runner built a wall: %s", b)
 	}
 }
 

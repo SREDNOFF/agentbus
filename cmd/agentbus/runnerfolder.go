@@ -17,12 +17,11 @@ import (
 //
 //	<runner folder>/
 //	  state/   the runner's own: its store, identity, folders.json, outbox,
-//	           finishes, home records, wall files, blob cache and logs.
-//	           Hidden whole from every walled turn (wall.Spec.Data).
+//	           finishes, home records, blob cache and logs (and walls/,
+//	           what a release before 0.7.9 left).
 //	  work/    what turns use: copies/ (what a release before 0.7.7 left), scratch/,
 //	           caches/ (one per agent) and homes/ (agents/ and
-//	           sessions/). A walled turn sees only its own part
-//	           (wall.Spec.Own).
+//	           sessions/).
 //
 // AGENTBUS_HOME names control's data folder only, and a runner never reads it.
 const runnerHomeEnv = "AGENTBUS_RUNNER_HOME"

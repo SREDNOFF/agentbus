@@ -9,7 +9,8 @@ package main
 // another machine does: its record, identity, folders and log in state/, its
 // copies and homes in work/. Nothing of it is in up's data folder but
 // logs/runner.out, the child's output, which up opens. up starts it with its
-// data folder on the runner's hide list (-hide), so no walled turn reads it.
+// data folder on the runner's hide list (-hide), so its turns are kept from
+// control's files.
 //
 // up starts it and watches it (superviseRunner): when none runs, up starts one
 // from its own binary. A runner already running, from an earlier up, is kept:

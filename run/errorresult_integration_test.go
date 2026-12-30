@@ -25,7 +25,7 @@ func TestAnAgentsLongErrorIsKeptWhole(t *testing.T) {
 	reason.WriteString(" It named " + key + " and ended here.")
 	long := reason.String()
 	script := `printf '%s\n' '{"type":"result","subtype":"success","is_error":true,"result":"` + long + `"}'; exit 1`
-	e, st := signInEngine(t, script, "", passWall, nil)
+	e, st := signInEngine(t, script, "")
 	got := endedTurn(t, e, st, Request{})
 	if got.State != store.RunFailed || len(got.Error) > event.ErrorLineMax || !strings.HasPrefix(got.Error, "API Error: 400") {
 		t.Fatalf("state %s, error %q", got.State, got.Error)

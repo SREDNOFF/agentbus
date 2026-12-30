@@ -35,7 +35,6 @@ import (
 	"github.com/staysup/agentbus/run"
 	"github.com/staysup/agentbus/settings"
 	"github.com/staysup/agentbus/store"
-	"github.com/staysup/agentbus/wall"
 	"github.com/staysup/agentbus/workspace"
 )
 
@@ -89,10 +88,6 @@ type Config struct {
 	// report (caps.go). Nil LookPath probes nothing.
 	LookPath func(string) (string, error)
 	Environ  func() []string
-	// Wall probes the wall this runner can put around a turn (package wall),
-	// after each harness probe; its report goes with the capabilities. Nil
-	// reports no wall, so control sends this runner no walled job.
-	Wall func(context.Context) wall.Result
 
 	// Forward sends each turn's record to the control plane while the turn
 	// runs (POST /api/v0/runner/attempts/{id}/record and /calls): a runner of a
@@ -238,8 +233,6 @@ type Runner struct {
 	probeMu sync.Mutex
 	probed  []harness.Report
 	probes  int64
-	// walled is the last wall probe, under probeMu: nil before the first.
-	walled *wall.Result
 	// homeLogins is the last probe of agents' homes, under probeMu
 	// (homelogins.go): nil before the first. homeProbes counts those probes,
 	// so a beat knows whether control has had the latest (sentHomeProbe).
@@ -398,10 +391,9 @@ func Enroll(ctx context.Context, cfg Config) (*Runner, error) {
 			r.setInterval(rn.ProbeMS)
 			// What control holds is the last process's report. This one has
 			// probed nothing yet, so before it takes any work it replaces it
-			// with what it knows now: no wall, so control hands it no walled
-			// turn before its own wall probe, as a fresh enroll does (found in
-			// review 2026-12-02: a restart kept the old wall report, and a
-			// Copy turn taken at once failed with no probe yet). It also
+			// with what it knows now: no wall, though the last process (one of
+			// 0.7.8) may have reported one (found in review 2026-12-02: a
+			// restart kept the old wall report). It also
 			// ends the last process's finishing (Capabilities.Finishing),
 			// with which control would hand this one no job.
 			// A report control did not answer, or answered 5xx, is sent again,
@@ -450,7 +442,7 @@ func Enroll(ctx context.Context, cfg Config) (*Runner, error) {
 	var no refusal
 	status, err := callErr(ctx, r.client(), cfg.Queue+"/api/v0/runner/register", cfg.EnrollToken,
 		jobs.EnrollRequest{Name: cfg.Name, Labels: cfg.Labels, Protocol: jobs.ProtocolVersion,
-			Capabilities: r.caps(nil, nil)}, &e, &no)
+			Capabilities: r.caps(nil)}, &e, &no)
 	if err != nil {
 		return nil, err
 	}

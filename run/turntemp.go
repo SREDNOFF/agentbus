@@ -16,7 +16,7 @@ import (
 )
 
 // A turn's private temp folder (his decision 2026-12-21, roadmap 0.7.1 item
-// 3): a walled turn's first, and every turn's since 0.7.9 (#944). Its TMPDIR
+// 3): a turn in the box's first, and every turn's since 0.7.9 (#944). Its TMPDIR
 // is a short path of the turn's own:
 //
 //	/tmp/ab-<uid>/<runner>/<turn>/
@@ -45,11 +45,8 @@ import (
 //     turns can never get the same folder, and a name taken is drawn again.
 //
 // The root and the runner's folder are each 0700, a real folder (not a
-// link) owned by the runner's user, or none is used: no walled turn starts,
-// and any other starts with the runner's own temp folder. The wall
-// hides the root whole and opens only the turn's own folder in it
-// (wall.Spec.Own), so another turn's temp, of this runner or another, is
-// hidden. The engine makes the folder at the turn's start and removes it
+// link) owned by the runner's user, or none is used: a turn starts with the
+// runner's own temp folder. The engine makes the folder at the turn's start and removes it
 // after its run.ended, and at its own start removes what a crash left in
 // its runner's folder (New).
 
@@ -76,9 +73,9 @@ const TurnTempRootVar = "AGENTBUS_TEST_TURN_TEMP_ROOT"
 //
 // A runner that runs inside a turn (its environment names one,
 // proctag.Turn: a scratch runner an agent started) writes no /tmp: that
-// turn's wall refuses it. Its root is ab in its own TMPDIR, the outer
-// turn's own temp folder, which is short in turn (found 2026-12-21: every
-// walled turn of a runner inside a Copy turn was refused).
+// turn's wall refused it, up to 0.7.8. Its root is ab in its own TMPDIR, the
+// outer turn's own temp folder, which is short in turn (found 2026-12-21:
+// every walled turn of a runner inside a Copy turn was refused).
 //
 // A test build's processes get a root of the test's own in TurnTempRootVar,
 // so no test writes the machine's real root; it is checked as the real one
@@ -97,8 +94,8 @@ func TurnTempRootOfTestBuild(getenv func(string) string) string {
 }
 
 // turnTempRoot is TurnTempRoot; in a test build of the binary (testBuild),
-// with no root of the test's own, it is "", so no walled turn of a test's
-// runner starts in the machine's real root (review P3, 2026-12-21).
+// with no root of the test's own, it is "", so no turn of a test's runner
+// makes its temp folder in the machine's real root (review P3, 2026-12-21).
 //
 // Only a test build reads TurnTempRootVar: a release build ignores it.
 func turnTempRoot(getenv func(string) string, testBuild bool) string {
@@ -399,7 +396,7 @@ func realOf(p string) string {
 
 // rootPathOf is root as the kernel names it, with its own last name as
 // given: its parent's links resolved (realOf), never the root's own. A
-// turn's TMPDIR, its wall's rule and its refusal note then name one path
+// turn's TMPDIR and what names it then name one path
 // (found 2026-12-22: /var/folders/... as given, /private/var/folders/... in
 // the note), and a root that is itself a link is still seen and refused
 // (openRootPath; review P1, 2026-12-22: resolving the root whole took a

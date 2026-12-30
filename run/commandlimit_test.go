@@ -79,29 +79,26 @@ func TestNoLimits(t *testing.T) {
 	data := []string{filepath.Join(dir, "data", "policy.json")}
 	for _, c := range []struct {
 		name, h, folder string
-		walled, root    bool
+		root            bool
 		off, edits      bool
 	}{
-		{"codex", "codex", repo, false, false, true, true},
-		{"codex, as root", "codex", repo, false, true, true, true},
-		{"codex, the folder holds the data folder", "codex", dir, false, false, false, false},
-		{"claude, on a key", "claude", repo, false, false, true, true},
-		{"claude, as root", "claude", repo, false, true, false, true},
-		{"claude, the folder holds the data folder", "claude", dir, false, false, false, true},
-		{"agy", "agy", repo, false, false, true, true},
-		{"agy, the folder holds the data folder", "agy", dir, false, false, false, true},
-		{"opencode", "opencode", repo, false, false, true, true},
-		{"opencode, below a repository's root", "opencode", below, false, false, true, true},
-		{"opencode, the folder holds the data folder", "opencode", dir, false, false, false, false},
+		{"codex", "codex", repo, false, true, true},
+		{"codex, as root", "codex", repo, true, true, true},
+		{"codex, the folder holds the data folder", "codex", dir, false, false, false},
+		{"claude, on a key", "claude", repo, false, true, true},
+		{"claude, as root", "claude", repo, true, false, true},
+		{"claude, the folder holds the data folder", "claude", dir, false, false, true},
+		{"agy", "agy", repo, false, true, true},
+		{"agy, the folder holds the data folder", "agy", dir, false, false, true},
+		{"opencode", "opencode", repo, false, true, true},
+		{"opencode, below a repository's root", "opencode", below, false, true, true},
+		{"opencode, the folder holds the data folder", "opencode", dir, false, false, false},
 		// No rule names a path with them off, so none is too odd for one.
-		{"claude, a folder no rule can hold", "claude", odd, false, false, true, true},
-		{"agy, a folder no rule can hold", "agy", odd, false, false, true, true},
-		// In the wall the wall says it, and nothing here changes.
-		{"opencode, in the wall, below a repository's root", "opencode", below, true, false, false, false},
-		{"codex, in the wall", "codex", repo, true, false, false, true},
+		{"claude, a folder no rule can hold", "claude", odd, false, true, true},
+		{"agy, a folder no rule can hold", "agy", odd, false, true, true},
 	} {
 		h, _ := harness.Get(c.h)
-		w, off, why := limitsFor(h, c.folder, data, c.walled, c.root)
+		w, off, why := limitsFor(h, c.folder, data, c.root)
 		turn := harness.Turn{Writes: w, NoLimits: off}
 		if off != c.off || (len(w.Edit) > 0) != c.edits || (why == "") != c.edits {
 			t.Errorf("%s: limits off %v, edits %q (%s); want %v, %v", c.name, off, w.Edit, why, c.off, c.edits)

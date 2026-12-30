@@ -232,9 +232,8 @@ func TestXProcOwnLoginTurn(t *testing.T) {
 	tok := readToken(t, serverHome)
 	x := &xproc{t: t, bin: agentbusBinary(t), serverHome: serverHome, base: "http://" + server.addr, tok: tok}
 	folder := realTemp(t)
-	log := filepath.Join(t.TempDir(), "walls.jsonl")
 	report := filepath.Join(t.TempDir(), "report.json")
-	machine, runnerData := spawnWallRunner(t, x, "own", folder, false, log, "AGENTBUS_TEST_UPSTREAM="+vendor.URL,
+	machine, runnerData := spawnOwnRunner(t, x, "own", folder, "AGENTBUS_TEST_UPSTREAM="+vendor.URL,
 		"ABTEST_FAKE_CALL=1", `ABTEST_FAKE_BODY={"model":"claude-haiku-5-5","messages":[{"role":"user","content":"hi"}]}`,
 		"ABTEST_FAKE_OUT="+report, "CLAUDE_CONFIG_DIR=")
 	if d, err := filepath.EvalSymlinks(runnerData); err == nil {
