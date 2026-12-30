@@ -368,6 +368,9 @@ func (a *API) buildActivity(turn, session string) (*activity, error) {
 				}
 				if q := doneWaiting[e.ToolID]; len(q) > 0 {
 					applyDone(slot, q[0]) // its result came first
+					if q[0].err != nil {
+						out.Tools[len(out.Tools)-1].Error = q[0].err
+					}
 					doneWaiting[e.ToolID] = q[1:]
 				} else {
 					cmdWaiting[e.ToolID] = append(cmdWaiting[e.ToolID], slot)
