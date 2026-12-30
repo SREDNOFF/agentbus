@@ -18,7 +18,7 @@ func TestAMissingLoginNamesNoAPIAddress(t *testing.T) {
 				if strings.Contains(got, "/api/") || strings.Contains(got, "GET ") {
 					t.Errorf("%s: %q names an API address", i.Name, got)
 				}
-				if !strings.Contains(got, "the agent's page in the cockpit, under Sign-ins") {
+				if !strings.Contains(got, "the agent's page in the cockpit, under Logins") {
 					t.Errorf("%s: %q does not say where the login line is", i.Name, got)
 				}
 				if len(got) > event.ErrorLineMax {
@@ -42,7 +42,7 @@ const (
 // machine and how to put it right, then what the tool said.
 func TestLoginEndedNamesTheToolTheMachineAndTheCure(t *testing.T) {
 	home, machine := credential{ownLogin: true, homeLogin: true}, credential{ownLogin: true}
-	const copyIt = " no longer works. Copy the login line from the agent's page in the cockpit, under Sign-ins, and run it there, then send again in a minute."
+	const copyIt = " no longer works. Copy the login line from the agent's page in the cockpit, under Logins, and run it there, then send again in a minute."
 	for _, c := range []struct {
 		name, tool, line string
 		status           int

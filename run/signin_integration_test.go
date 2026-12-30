@@ -128,7 +128,7 @@ func TestHomeLoginTurnWhoseSignInRanOutSaysWhereTheLineIs(t *testing.T) {
 		e, st := signInEngine(t, expiredClaude, "build-box", passWall, nil)
 		signedInHome(t, e, agent)
 		got := endedTurn(t, e, st, Request{Boxed: boxed, OwnLogin: true, AgentHome: true, AgentID: agent})
-		want := recorded("Claude Code's login for this agent on build-box no longer works. Copy the login line from the agent's page in the cockpit, under Sign-ins, and run it there, then send again in a minute. Claude Code said: " + expiredLine)
+		want := recorded("Claude Code's login for this agent on build-box no longer works. Copy the login line from the agent's page in the cockpit, under Logins, and run it there, then send again in a minute. Claude Code said: " + expiredLine)
 		if got.State != store.RunFailed || got.Error != want {
 			t.Fatalf("boxed %v: state %s, error\n%q\nwant\n%q", boxed, got.State, got.Error, want)
 		}

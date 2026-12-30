@@ -30,7 +30,7 @@ func NotSignedInHome(info harness.Info, machine string) string {
 }
 
 // signInHow says how to log an agent's home in. The line itself is long, so it is
-// named, not quoted: the agent's page in the cockpit has it, under Sign-ins, from
+// named, not quoted: the agent's page in the cockpit has it, under Logins, from
 // the machine's probe of its homes (runner/homelogins.go). A person reads this, so
 // it names no API address: listRunners' description says where a caller finds the
 // line. A minute, since control reads the login from the next probe, which the
@@ -38,7 +38,7 @@ func NotSignedInHome(info harness.Info, machine string) string {
 const signInHow = copyLoginLine + " Or give the agent a key, or use an agent that has your own login."
 
 // copyLoginLine is the first half of signInHow: the cure alone.
-const copyLoginLine = "Copy the login line from the agent's page in the cockpit, under Sign-ins, and run it there, then send again in a minute."
+const copyLoginLine = "Copy the login line from the agent's page in the cockpit, under Logins, and run it there, then send again in a minute."
 
 // UnnamedMachine names the machine in a sentence when the runner does not know its
 // own name on control (runnerName), or when the name would make it too long
