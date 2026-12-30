@@ -180,10 +180,11 @@ on a machine that holds none of your keys.
   agent.
 - **An agent has no `box` any more.** A request that sends it is refused, as one
   with any unknown field is, and no reply has it.
-- **A key that does not allow running without the box** stops no agent. That is a
-  key that forbids `box`, or `permissions` without `except: ["box"]`, or whose
-  allow list does not name it. The line is kept, and a key made below such a key
-  is still judged by it.
+- **A key's lines on `box`** are kept and match nothing, so no key stops an agent
+  for running without it. A line with `except: ["box"]` skips nothing, and the
+  rest of it holds. A new line that names `box` is saved with a warning, as one
+  with any word AgentBus does not know. You can take such lines off, and still
+  make and change the keys below.
 - **A machine needs nothing for it:** no srt, no Node.js and, on Linux, no bwrap,
   socat, ripgrep or AppArmor profile.
 - **The build cache each agent had in the box** is not used. A turn uses your

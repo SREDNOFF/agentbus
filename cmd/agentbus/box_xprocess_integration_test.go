@@ -125,6 +125,103 @@ func TestXProcABoxedAgentAndItsScratchGoOn(t *testing.T) {
 	}
 }
 
+// The package files of 0.7.8, by the lines its shipped agents had: the general ones'
+// forbid but the box, and the allow list with it.
+const (
+	boxExceptFile = "package: general\nkind: agent\nversion: 3\ntitle: General\ndescription: Does work.\n" +
+		"needs:\n  policy:\n    forbid:\n      - action: permissions\n        except: [box]\n" +
+		"spec: {name: General, harness: claude, access: subscription, mode: direct}\n"
+	boxAllowFile = "package: scout\nkind: agent\nversion: 3\ntitle: Scout\ndescription: Reads.\n" +
+		"needs:\n  policy:\n    allow:\n      - action: read\n      - action: box\n        on: \"Box::none\"\n" +
+		"spec: {name: Scout, harness: claude, access: subscription, mode: direct}\n"
+)
+
+// What 0.7.8 left with a word of the box, with control and a runner a process each:
+// the packages, whose agents run, and a turn that waited in a boxed scratch, stored
+// with that release's words. A key that forbids the box is warned of and stops none
+// of it, and a narrower key below one with a line on the box is made and edited.
+func TestXProcWhatNamesTheBoxStillLoadsAndRuns(t *testing.T) {
+	t.Parallel()
+	x := startServerEnv(t, nil, "claude")
+	const unknown = `\"box\" is no action AgentBus knows`
+	add := func(name, file string) string {
+		t.Helper()
+		code, raw := x.post("/api/v0/agents", map[string]any{"file": file, "name": name, "home": "person"})
+		var a struct{ ID string }
+		if code != 201 || json.Unmarshal(raw, &a) != nil || !strings.Contains(string(raw), unknown) {
+			t.Fatalf("%s: %d %s, want it made with a warning of box", name, code, raw)
+		}
+		return a.ID
+	}
+	line := func(action string, more ...string) map[string]any {
+		r := map[string]any{"action": action}
+		if len(more) > 0 {
+			r["on"] = more[0]
+		}
+		return r
+	}
+	general, scout := add("General", boxExceptFile), add("Scout", boxAllowFile)
+	own := agentKeyOf(t, x, general)
+	if code, raw := x.do("PATCH", "/api/v0/keys/"+own, map[string]any{"version": 1, "policy": map[string]any{"forbid": []any{line("permissions"), line("box")}}}); code != 200 || !strings.Contains(string(raw), unknown) {
+		t.Fatalf("forbid box on an agent's key: %d %s, want it saved with a warning", code, raw)
+	}
+
+	// Two turns wait, since no runner is there yet.
+	var turns []string
+	for _, agent := range []string{general, scout} {
+		code, raw := x.post("/api/v0/turns", map[string]any{"agent": agent, "prompt": "waits", "scratch": "own"})
+		var st turnStart
+		if code != 202 || json.Unmarshal(raw, &st) != nil || st.Turn == "" {
+			t.Fatalf("a turn: %d %s", code, raw)
+		}
+		turns = append(turns, st.Turn)
+	}
+	x.whileStopped(func() {
+		db, err := queue.OpenFile(filepath.Join(x.serverHome, "jobs.db"), false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		res, err := db.Exec(`UPDATE jobs SET spec = json_set(json_remove(spec, '$.agent_box'), '$.wall', 'copy', '$.scratch_own', json('true')) WHERE kind = 'turn'`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n, _ := res.RowsAffected(); n != 2 {
+			t.Fatalf("%d jobs stored as 0.7.8 did, want 2", n)
+		}
+	})
+	x.addRunner("far")
+	for _, turn := range turns {
+		if state, why := waitEndedState(t, x, turn); state != queue.TurnCompleted {
+			t.Errorf("a turn 0.7.8 queued: %s %q", state, why)
+		}
+	}
+
+	// A key of some levels hands down a line on the box, and what it made is edited.
+	type made struct{ ID, Key string }
+	key := func(tok, name string, allow ...any) (k made) {
+		t.Helper()
+		code, raw := doAs(t, x, tok, "POST", "/api/v0/keys", map[string]any{"name": name, "policy": map[string]any{"allow": allow}})
+		if code != 201 || json.Unmarshal(raw, &k) != nil || k.Key == "" {
+			t.Fatalf("make the key %s: %d", name, code)
+		}
+		return k
+	}
+	above := key(x.tok, "above", line("read"), line("permissions"))
+	below := key(above.Key, "below", line("read"), line("box", "Box::none"))
+	for i, policy := range []map[string]any{
+		{"allow": []any{line("read"), line("box", "Box::none")}, "forbid": []any{line("send")}},
+		{"allow": []any{line("read")}, "forbid": []any{line("send")}},
+	} {
+		if code, raw := doAs(t, x, above.Key, "PATCH", "/api/v0/keys/"+below.ID, map[string]any{"version": i + 1, "policy": policy}); code != 200 {
+			t.Errorf("edit %d of the key below: %d %s", i+1, code, raw)
+		}
+	}
+	if code, raw := doAs(t, x, below.Key, "POST", "/api/v0/keys", map[string]any{"name": "more"}); code != 403 {
+		t.Errorf("the key below makes a key: %d %s, want 403", code, raw)
+	}
+}
+
 // A new agent across processes, its box never named: made from a file, from a listed
 // package and by a turn. Each runs with no wall, and the record of its turn says so.
 func TestXProcANewAgentRunsWithoutTheBox(t *testing.T) {

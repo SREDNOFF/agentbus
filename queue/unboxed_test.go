@@ -152,34 +152,32 @@ func TestANewScratchIsNotMarkedBoxed(t *testing.T) {
 	}
 }
 
-// A key whose lines hold the box's words, in each form, is read as it was, and a
-// key below it is judged by the same rule: what it may narrow, and what it may not
-// give itself.
-func TestAKeysBoxLinesAreJudgedAsBefore(t *testing.T) {
+// The box's words left the vocabulary. A key that holds one is made and is warned of
+// it, and one below it fits whatever either says of the box: such a line gives nothing.
+func TestABoxLineIsMadeAndFitsAnywhere(t *testing.T) {
 	box := policy.Rule{Action: "box", On: "Box::none"}
 	but := policy.Rule{Action: "permissions", Except: []string{"box"}}
 	for _, c := range []struct {
 		name         string
 		above, below policy.Spec
-		fits         bool
 	}{
-		{"but box, below it but box", policy.Spec{Forbid: []policy.Rule{but}}, policy.Spec{Forbid: []policy.Rule{but}}, true},
-		{"but box, below it an allow of the box", policy.Spec{Forbid: []policy.Rule{but}}, policy.Spec{Allow: []policy.Rule{box}}, true},
-		{"an allow of the box, below it the same", policy.Spec{Allow: []policy.Rule{box}}, policy.Spec{Allow: []policy.Rule{box}}, true},
-		{"an allow but of the box, below it one with it", policy.Spec{Allow: []policy.Rule{but}}, policy.Spec{Allow: []policy.Rule{box}}, false},
-		{"an allow without the box, below it one with it", policy.Spec{Allow: lines("read")}, policy.Spec{Allow: []policy.Rule{box}}, false},
+		{"but box, below it but box", policy.Spec{Forbid: []policy.Rule{but}}, policy.Spec{Forbid: []policy.Rule{but}}},
+		{"but box, below it an allow of the box", policy.Spec{Forbid: []policy.Rule{but}}, policy.Spec{Allow: []policy.Rule{box}}},
+		{"an allow of the box, below it the same", policy.Spec{Allow: []policy.Rule{box}}, policy.Spec{Allow: []policy.Rule{box}}},
+		{"an allow but of the box, below it one with it", policy.Spec{Allow: []policy.Rule{but}}, policy.Spec{Allow: []policy.Rule{box}}},
+		{"an allow but of the box, below it the rest", policy.Spec{Allow: []policy.Rule{but}}, policy.Spec{Allow: lines("permissions")}},
+		{"an allow of some levels, below it one with the box", policy.Spec{Allow: lines("read", "permissions")}, policy.Spec{Allow: append(lines("read"), box)}},
 	} {
 		q, _ := open(t)
-		if w := c.above.Warnings(nil); len(w) != 0 {
-			t.Errorf("%s: the box's words are not known: %q", c.name, w)
+		if w := strings.Join(append(c.above.Warnings(nil), c.below.Warnings(nil)...), "; "); !strings.Contains(w, `"box" is no action AgentBus knows`) {
+			t.Errorf("%s: warned %q, want the box named as unknown", c.name, w)
 		}
 		above, err := q.CreateKey(DefaultTeam, "above", c.above, nil, "h-above", q.now())
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, err = q.CreateKey(DefaultTeam, "below", c.below, &By{KeyID: above.ID}, "h-below", q.now())
-		if (err == nil) != c.fits {
-			t.Errorf("%s: %v, want it to fit: %v", c.name, err, c.fits)
+		if _, err = q.CreateKey(DefaultTeam, "below", c.below, &By{KeyID: above.ID}, "h-below", q.now()); err != nil {
+			t.Errorf("%s: %v, want it to fit", c.name, err)
 		}
 	}
 }

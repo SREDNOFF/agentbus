@@ -7,5 +7,8 @@
 - **An agent has no `box` setting any more.** `POST` and `PUT /api/v0/agents`
   refuse a request that sends it, with 400, whatever its value: leave it out. No
   reply has it. An agent you saved with one still loads and runs.
-- **A key that does not allow running without the box stops no agent any more.**
-  Before, each such turn ended failed. Now the agent runs.
+- **`box` is no word of a key's policy any more.** No key can stop an agent for
+  running without the box. Before, each such turn ended failed. Now the agent
+  runs. A key or a package that names `box` still loads. That line matches
+  nothing, and `except: ["box"]` skips nothing. A new line that names it is saved
+  with a warning. Nothing else a key allows or forbids changes.

@@ -232,7 +232,7 @@ func TestTheAgentsKeyDecidesWhateverTheAskersIs(t *testing.T) {
 	r := runner(t, q, 5)
 	root := testRoot(t, q)
 	narrow := madeKey(t, q, "narrow", root.ID, policy.Spec{Allow: []policy.Rule{{Action: "startTurn"}}})
-	setLines(t, q, agentKey(t, q, "a_1"), 1, policy.Spec{Allow: lines("read", "box")})
+	setLines(t, q, agentKey(t, q, "a_1"), 1, policy.Spec{Allow: lines("read")})
 	for _, c := range []struct {
 		name, agent string
 		asker       Key
@@ -280,7 +280,7 @@ func TestANarrowingReachesTheNextTurn(t *testing.T) {
 	if !writes(running.Turn) || !writes(own) {
 		t.Fatal("the turn and its key write before the change")
 	}
-	setLines(t, q, own, 1, policy.Spec{Allow: lines("read", "box")})
+	setLines(t, q, own, 1, policy.Spec{Allow: lines("read")})
 	if writes(own) {
 		t.Error("the key writes after it was narrowed")
 	}

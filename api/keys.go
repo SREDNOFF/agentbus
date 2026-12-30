@@ -297,7 +297,6 @@ var apiKeyRoutes = []route{
 		summary: "Change a key's policy",
 		doc: "Replace a key's policy, whole, from the version it was read at. A key may only narrow itself: its forbids stay, and nothing new is allowed. A key above it may set any policy that the keys above the changed one cover, so it can give back what it took away. The root key alone changes its own, as it likes. No other key changes it. " +
 			"It applies to the next request of the key and of every key below it, and to a turn when it next starts: a running turn keeps the lines it started with. " +
-			"A line on box decides nothing since 0.7.9: every turn runs without the box. The word stays known, and a key made under this one is still judged by it. " +
 			"The caller's policy must allow updateKey on the key. A key.updated event keeps the new policy, its version and who changed it.",
 		body: KeyPatch{},
 		replies: []reply{ok(200, KeyView{}, "Changed: the key, with its new version."), badRequest,

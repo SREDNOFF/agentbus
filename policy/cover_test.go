@@ -36,6 +36,7 @@ func TestCovered(t *testing.T) {
 		{"use by three of them", []Rule{r("read", ""), r("write", ""), r("delete", "")}, r("use", "Integration::github"), false},
 		{"an unknown action by the root's lines", root.Allow, r("launchRocket", ""), true},
 		{"an unknown action by less", []Rule{r("write", ""), r("read", "")}, r("launchRocket", ""), false},
+		{"a retired action by less", []Rule{r("write", ""), r("read", "")}, r("applyWorkspace", ""), true},
 		{"nothing by nothing", []Rule{}, r("read", ""), false},
 
 		// What the maker's line skips.
