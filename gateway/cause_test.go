@@ -46,9 +46,9 @@ func TestCauseOf(t *testing.T) {
 // log says which error it was, with ids, types and fixed words only: never a
 // header value or Go's error text (API test bug 7, 2026-11-11).
 func TestUpstreamFailureIsLogged(t *testing.T) {
-	down := httptest.NewServer(http.NotFoundHandler())
-	downURL := down.URL
-	down.Close()
+	// Nothing listens on port 1, and the system never gives it out. The port of
+	// a server closed here could go to one of the two below.
+	const downURL = "http://127.0.0.1:1"
 	// A header the transport cannot parse, its value a marker.
 	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c, b, _ := w.(http.Hijacker).Hijack()
