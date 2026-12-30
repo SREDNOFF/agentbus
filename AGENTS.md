@@ -24,15 +24,7 @@ A source build prints `agentbus dev` and the commit Go read from git, with `, mo
 tree had changes. Release builds set the version and commit through the ldflags in
 `.goreleaser.yaml` (`main.version`, `main.commit`).
 
-Releases build with `CGO_ENABLED=0`; a plain `go build` with gcc installed uses cgo. Both must run
-`up` and `runner` in their own user namespace on Linux. The namespace child must clear its ambient
-capabilities on every thread before it starts an agent. Go's `AllThreadsSyscall` cannot do that in a
-cgo build, so `cmd/agentbus/userns_cgo_linux.go` clears them in a C constructor, before Go starts a
-second thread, and `clearAmbient` reads every thread's set back in both builds.
-
-As it starts on Linux, that child mounts one small overlay in a folder of its own under the
-runner's `work/`, to see that its namespace can mount, and takes it away again
-(`cmd/agentbus/overlayprobe_linux.go`). Nothing else mounts one.
+Releases build with `CGO_ENABLED=0`; a plain `go build` with gcc installed uses cgo.
 
 ## Tests and the gate
 

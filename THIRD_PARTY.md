@@ -40,8 +40,8 @@ entry, and run the tests: `api/docs_test.go` checks that `/docs` serves the file
 
 ### golang.org/x/sys v0.50.0
 
-- What: system calls the standard library does not offer: user namespaces, the overlay mount that
-  tests them, and the terminal and socket calls of the command (`cmd/agentbus`); the network jail
+- What: system calls the standard library does not offer: the terminal and socket calls of the
+  command (`cmd/agentbus`); the network jail
   (`netjail/`); the wall's start (`wall/`); the process table on macOS (`run/`) and a turn's tag on
   its processes (`proctag/`); locked files and disk sizes (`runner/`); and the record's size
   (`store/`).

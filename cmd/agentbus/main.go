@@ -103,11 +103,6 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == wall.StartArg {
 		wall.Start(os.Args[2:])
 	}
-	// Not root on Linux, up and runner run in a namespace of their own
-	// (userns_linux.go).
-	if code, done := userns(os.Args[1:], os.Getenv, os.Stderr); done {
-		os.Exit(code)
-	}
 	os.Exit(run(os.Args[1:], os.Getenv, os.Stdout, os.Stderr))
 }
 
