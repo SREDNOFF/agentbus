@@ -190,7 +190,7 @@ func (at *attempt) forward(ctx context.Context, session string, final bool) (too
 		size = at.attach(&b, size)
 		var ack jobs.RecordAck
 		if len(b.Events) > 0 || len(b.Parts)+len(b.Bodies) > 0 {
-			took, answered, fived, tooBig := at.send(ctx, b, &ack, final)
+			took, answered, fived, tooBig := at.sendMarked(ctx, b, &ack, final)
 			if tooBig {
 				// A proxy refused it as too large: the same events again,
 				// in a batch half the size (shrinkBatch).
@@ -217,6 +217,30 @@ func (at *attempt) forward(ctx context.Context, session string, final bool) (too
 	// What bodies are still owed and kept now go on their own: a body is
 	// kept after its call's events are (gateway/bodies.go).
 	return at.sendBodies(ctx, session, final)
+}
+
+// sendMarked is send, for a control that may not know tool.outside: one before
+// 0.7.9 refuses a batch with a kind it does not know whole, and the turn's record
+// would be given up for a mark. A release never works for such a control
+// (refuseControl), but a build of no release does. So a batch with marks that
+// control refused goes once more without them.
+func (at *attempt) sendMarked(ctx context.Context, b jobs.RecordBatch, ack *jobs.RecordAck, final bool) (took, answered, fived, tooBig bool) {
+	took, answered, fived, tooBig = at.send(ctx, b, ack, final)
+	if took || !answered || fived || tooBig {
+		return took, answered, fived, tooBig
+	}
+	rest := slices.DeleteFunc(slices.Clone(b.Events), func(data json.RawMessage) bool {
+		var e struct {
+			Kind event.Kind `json:"kind"`
+		}
+		return json.Unmarshal(data, &e) == nil && e.Kind == event.ToolOutside
+	})
+	if len(rest) == len(b.Events) {
+		return took, answered, fived, tooBig
+	}
+	at.r.cfg.Logf("job %s: control refused a batch of the turn's record; it goes again without its tool.outside", at.job.ID)
+	b.Events = rest
+	return at.send(ctx, b, ack, final)
 }
 
 // unsent notes a record batch control did not take (forward, sendEvent).

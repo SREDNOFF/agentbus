@@ -3,9 +3,11 @@ package runner
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"maps"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/staysup/agentbus/event"
@@ -44,6 +46,35 @@ func TestOutboxOfAnOlderRunnerDoublesNoFileCall(t *testing.T) {
 	}
 	if n := w.entries(t); n != 0 {
 		t.Errorf("%d attempts still in the outbox", n)
+	}
+}
+
+// A control that does not know tool.outside refuses a batch that holds one, whole.
+// The turn's record reaches it all the same, without the marks.
+func TestAControlThatKnowsNoMarkGetsTheRest(t *testing.T) {
+	w := newOutboxWorld(t)
+	control := &fakeControl{events: map[string]bool{}}
+	r := w.runner(t, http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
+		b, _ := io.ReadAll(req.Body)
+		if strings.Contains(string(b), `"tool.outside"`) {
+			markControl(rw)
+			rw.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		req.Body = io.NopCloser(strings.NewReader(string(b)))
+		control.ServeHTTP(rw, req)
+	}), nil)
+	at := ownAttempt(r)
+	r.registerAttempt(at)
+	r.openOutbox(at)
+	w.append(t, event.Event{ID: "call", Kind: event.ToolRequested, Exchange: "x-1", ToolID: "c1", ToolName: "Write"},
+		event.Event{ID: "mark", Kind: event.ToolOutside, Exchange: "x-1", ToolID: "c1", ToolName: "Write"},
+		event.Event{ID: "end", Kind: event.RunEnded})
+	if took, _ := at.forward(context.Background(), "s1", true); !took {
+		t.Error("control did not take the record")
+	}
+	if got := slices.Sorted(maps.Keys(control.events)); !slices.Equal(got, []string{"call", "end"}) {
+		t.Errorf("control holds %q, want the call and the end", got)
 	}
 }
 
