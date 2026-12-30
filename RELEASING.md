@@ -5,7 +5,7 @@ A release is made by GitHub Actions when a `v*` tag is pushed
 
 The workflow has four jobs. `tag` checks the tag. `gate` checks that CI passed on `main` for the
 tag's exact commit; it runs no test again. `build`
-builds everything the release publishes: the cockpit, the tools bundles, and goreleaser with
+builds everything the release publishes: the cockpit, the registry check, and goreleaser with
 publishing skipped. It holds no secret. `publish` holds the two tokens and has no checkout. It
 uploads the build's files with `gh` and runs nothing from them.
 
@@ -61,8 +61,7 @@ release, though it never sees a token.
    run on `main` has already passed, or the gate stops. Then the gate and
    the build run side by side. When both pass, `publish` waits for you: approve the `release`
    deployment, and it publishes the GitHub release, then the Homebrew formula.
-6. **Check the release.** The release page lists four tarballs, `checksums.txt` and the tool
-   sources. Add a demo video by hand if there is one (`gh release upload vX.Y.Z FILE`). Then check
+6. **Check the release.** The release page lists four tarballs and `checksums.txt`. Add a demo video by hand if there is one (`gh release upload vX.Y.Z FILE`). Then check
    both install paths:
    ```sh
    AGENTBUS_VERSION=X.Y.Z sh tools/launch-check.sh --remote-runner
@@ -172,7 +171,7 @@ goreleaser has deprecated `brews` (formulas) for `homebrew_casks`. We keep `brew
 
 A cask does not fit yet. Homebrew marks a cask's download as quarantined, and macOS then refuses
 to run a binary that is not signed with a Developer ID and notarized. Today the `agentbus` binary
-is unsigned. The bundled Node.js is already signed by its publisher. goreleaser's docs offer a post-install hook that
+is unsigned. goreleaser's docs offer a post-install hook that
 removes the quarantine mark instead; that skips Apple's check for everyone who installs, and
 Apple may stop it working, so we do not use it.
 

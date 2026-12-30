@@ -124,7 +124,7 @@ and every review checks against it. The rules below say how they apply to this c
   folders by path. `runner/` checks, lists and makes one through `folders/` alone, and `run/` never
   imports `folders/`. The runner's own code writes in a person's folder nothing but the new, empty
   folder they asked for (`folders.Make`). Every other write there is the agent's, in a turn on that
-  folder. Three tests hold it: no control package imports `folders/`, `runner/` or `wall/`; no
+  folder. Three tests hold it: no control package imports `folders/` or `runner/`; no
   control package calls a function that touches files
   or starts a program (`os.Stat`, `os.OpenRoot`, `filepath.EvalSymlinks`, `exec.Command` and the
   like), but the few its own data folder needs, listed in `controlAllowed`; and
@@ -148,8 +148,7 @@ and every review checks against it. The rules below say how they apply to this c
     queue side. `queue/` may use `run/` and `workspace/`, never the reverse.
   - `queue/` never uses `jobs/`, `runner/` or `api/`; `jobs/` never `runner/` or `api/`; `runner/`
     never `api/`.
-  - No control package imports `folders/`, `runner/` or `wall/`.
-  - `wall/` (what is left of the box: the tools bundle's lock) uses nothing of the module.
+  - No control package imports `folders/` or `runner/`.
   - `credentials/` uses `redact/`, `clock/` and `tokenshape/` only. `integration/` uses
     `credentials/`, `redact/` and `policy/`, and nothing of the turn, queue, record or folder side.
   - No package imports a library that reads git's formats. Only tests use `racetest/`.
