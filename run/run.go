@@ -25,7 +25,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"net/http"
 	"os"
 	"os/exec"
@@ -1188,7 +1187,6 @@ func (e *Engine) start(t turn) (*Turn, error) {
 	switch tmp, err := e.newTurnTemp(t.id); {
 	case err == nil:
 		turnTemp = tmp
-		turnTempMade()
 		cmd.Env = setEnv(cmd.Env, turnTempVars(cmd.Env, turnTemp.path))
 	default:
 		e.cfg.Logf("run.temp_none session=%s turn=%s reason=%q", t.session, t.id, err.Error())
@@ -1253,7 +1251,7 @@ func (e *Engine) start(t turn) (*Turn, error) {
 	var toolsDir toolsFolder
 	// Where the turn's tool server files go (newToolsFolder): the runner's
 	// ToolsFiles.
-	toolsAt := toolsPlace{base: e.cfg.ToolsFiles}
+	toolsAt := e.cfg.ToolsFiles
 	toolsURL := strings.TrimSuffix(apiURL, "/") + ToolPath
 	// The turn is told where it works. A session's workspace never changes, so
 	// neither does the text. A turn in scratch has no folder of the person's, so
@@ -2313,95 +2311,35 @@ func resumeElsewhere(clean, personal, nowOwn, lastOwn bool) bool {
 
 // toolsFolder is a turn's own folder for its tool server files
 // (harness.ToolsFiler) and its argument files (harness.ArgFiler): name
-// inside sub inside base, made and removed
-// through an os.Root opened at sub by openSub, so no link a turn put on the
-// way is followed.
+// inside base, the runner's ToolsFiles (Config.ToolsFiles), made and
+// removed through an os.Root opened at base. The files hold the turn's
+// token, so they never go to the shared temp folder.
 type toolsFolder struct {
-	base, sub, name string
-	held            heldFolder // set: sub is a turn's temp folder (openUnder)
+	base, name string
 }
 
-func (f toolsFolder) path() string { return filepath.Join(f.base, f.sub, f.name) }
+func (f toolsFolder) path() string { return filepath.Join(f.base, f.name) }
 
-// remove takes the folder away, through openSub, never through a link.
+// remove takes the folder away, through an os.Root at base.
 func (f toolsFolder) remove() {
 	if f.name == "" {
 		return
 	}
-	if r, err := openUnder(f.base, f.held, f.sub, false); err == nil {
+	if r, err := os.OpenRoot(f.base); err == nil {
 		_ = r.RemoveAll(f.name)
 		r.Close()
 	}
 }
 
-// openSub opens sub, one name inside base, as an os.Root, or base itself
-// when sub is empty. base is a folder no turn writes. sub is a session's
-// temp folder, which its own walled turn writes in and may have swapped for
-// a link: an os.Root at base would still follow a link to another session's
-// folder beside it. So sub must be a folder, not a link, and the folder
-// opened must be the one checked (os.SameFile), or nothing is opened. With
-// create, a missing sub is made.
-func openSub(base, sub string, create bool) (*os.Root, error) {
-	b, err := os.OpenRoot(base)
-	if err != nil || sub == "" {
-		return b, err
-	}
-	defer b.Close()
-	if sub != filepath.Base(sub) || sub == "." || sub == ".." {
-		return nil, errors.New("not one folder name")
-	}
-	if create {
-		if err := b.Mkdir(sub, 0o700); err != nil && !errors.Is(err, fs.ErrExist) {
-			return nil, err
-		}
-	}
-	checked, err := b.Lstat(sub)
-	if err != nil {
-		return nil, err
-	}
-	if !checked.IsDir() {
-		return nil, errors.New("not a folder")
-	}
-	r, err := b.OpenRoot(sub)
-	if err != nil {
-		return nil, err
-	}
-	if opened, err := r.Stat("."); err != nil || !os.SameFile(checked, opened) {
-		r.Close()
-		return nil, errors.New("the folder changed while it was opened")
-	}
-	return r, nil
-}
-
-// toolsPlace is where a turn's tool server files go: a new folder in sub,
-// inside base. A walled turn's is its own temp folder (base the runner's
-// TurnTemps, sub the turn's folder), which every other turn's wall hides,
-// later ones too (wall.Spec.Hidden). A turn with no wall gets the runner's
-// ToolsFiles (Config.ToolsFiles), which every wall hides whole. The file
-// holds the turn's token, so it never goes to the shared temp folder, which
-// a wall does not hide.
-// toolsPlace is where a turn's own folder goes: base, a folder of the
-// runner's, by its path; or, with held, sub in the runner's held folder of
-// turns' temp folders (openUnder), base its path only to name it.
-type toolsPlace struct {
-	base, sub string
-	held      heldFolder
-}
-
-// newToolsFolder makes a folder of the turn's own in at, 0700, for its tool
-// server files (harness.ToolsFiler) and its argument files
-// (harness.ArgFiler). A walled turn can write in its temp folder, and may
-// have put a link there, or put a link in its place, so every step goes
-// through openSub: a link is refused, never followed (review P1,
-// 2026-12-06: a folder swapped for a link to a project folder would have
-// taken the file there; review P2, 2026-12-18: a link to another session's
-// temp folder beside it).
-func newToolsFolder(at toolsPlace) (toolsFolder, error) {
-	if at.base == "" {
+// newToolsFolder makes a folder of the turn's own in base, 0700, for its
+// tool server files (harness.ToolsFiler) and its argument files
+// (harness.ArgFiler).
+func newToolsFolder(base string) (toolsFolder, error) {
+	if base == "" {
 		return toolsFolder{}, errors.New("no folder for the turn's own files")
 	}
-	f := toolsFolder{base: at.base, sub: at.sub, held: at.held, name: "agentbus-tools-" + randomHex(8)}
-	r, err := openUnder(f.base, f.held, f.sub, true)
+	f := toolsFolder{base: base, name: "agentbus-tools-" + randomHex(8)}
+	r, err := os.OpenRoot(f.base)
 	if err != nil {
 		return toolsFolder{}, err
 	}
@@ -2413,11 +2351,11 @@ func newToolsFolder(at toolsPlace) (toolsFolder, error) {
 }
 
 // write writes files into the folder (paths relative to it), each 0600 in
-// folders of 0700, through openSub. A file that is there already is
+// folders of 0700, through an os.Root at base. A file that is there already is
 // refused, never written through. On an error the folder is removed, so
 // nothing is left behind.
 func (f toolsFolder) write(files map[string][]byte) error {
-	r, err := openUnder(f.base, f.held, f.sub, false)
+	r, err := os.OpenRoot(f.base)
 	if err != nil {
 		f.remove()
 		return err

@@ -171,8 +171,7 @@ func cacheVars(own string, env []string) []string {
 // 2026-12-07, t_ee33f8850732ec63: a root at own's parent let a link
 // cargo -> ../ws_b/cargo through). The turn cannot write own's parent, so
 // own itself is the runner's; it is still checked to be a folder, not a
-// link, before the root opens it (as newToolsFolder; the agy case found in
-// review 2026-12-06).
+// link, before the root opens it (the agy case found in review 2026-12-06).
 //
 // The cache outlives the turn, so what one turn left must not stop every
 // later turn of its agent: whatever is at a tool's folder and is no folder the

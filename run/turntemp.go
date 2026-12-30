@@ -513,12 +513,9 @@ func (e *Engine) newTurnTemp(turn string) (*ownTemp, error) {
 			e.temps.live = map[string]bool{}
 		}
 		e.temps.live[name] = true
-		t := &ownTemp{path: filepath.Join(base, name), name: name, rootPath: e.temps.path, runner: e.temps.name}
+		t := &ownTemp{path: filepath.Join(base, name), name: name}
 		var werr error
-		if t.root, werr = e.temps.root.OpenRoot("."); werr == nil {
-			t.parent, werr = d.OpenRoot(".")
-		}
-		if werr == nil {
+		if t.parent, werr = d.OpenRoot("."); werr == nil {
 			if werr = t.parent.WriteFile(name+turnSuffix, []byte(turn), 0o600); werr == nil {
 				t.own, _, werr = stepDown(t.parent, name)
 			}
@@ -561,10 +558,6 @@ func (t *ownTemp) close(logf func(string, ...any)) {
 		t.parent.Close()
 		t.parent = nil
 	}
-	if t.root != nil {
-		t.root.Close()
-		t.root = nil
-	}
 }
 
 // TurnTemps is the path of the runner's folder of its turns' temp
@@ -578,24 +571,6 @@ func (e *Engine) TurnTemps() string {
 	return filepath.Join(e.temps.path, e.temps.name)
 }
 
-// heldFolder answers a new handle on a turn's own temp folder, from the
-// handle the turn holds (ownTemp.open).
-type heldFolder func() (*os.Root, error)
-
-// openUnder opens sub, one name in a folder, as an os.Root: with held, the
-// turn's own temp folder from the handle the turn opened at its start
-// (ownTemp), so a turn's tools and login folders are made where its TMPDIR
-// and its wall name, never in a folder picked since, and nothing makes the
-// turn's folder again (review P2, 2026-12-21); a folder gone fails. Without
-// held, base is a folder of the runner's no turn writes, opened by its path
-// (openSub).
-func openUnder(base string, held heldFolder, sub string, create bool) (*os.Root, error) {
-	if held == nil {
-		return openSub(base, sub, create)
-	}
-	return held()
-}
-
 // ownTemp is a turn's own temp folder, opened once at its start: the
 // runner's folder as it was then (parent) and the turn's folder in it
 // (own), both the turn's own handles, closed by its end (endTurnTemp).
@@ -603,31 +578,10 @@ func openUnder(base string, held heldFolder, sub string, create bool) (*os.Root,
 // a pin picked again mid-turn (its folder removed or replaced) changes
 // nothing for a turn already running, and closes no handle it holds.
 type ownTemp struct {
-	path     string // its TMPDIR
-	name     string // its name in the runner's folder
-	rootPath string // the root's path, which its TMPDIR goes through
-	runner   string // the runner's folder's name in the root
-	root     *os.Root
-	parent   *os.Root
-	own      *os.Root
-}
-
-// turnTempMade is called when a turn's temp folder is made, before
-// anything is put in it: a test removes the root there.
-var turnTempMade = func() {}
-
-// errTempGone is a turn's temp folder no longer in its runner's folder.
-// Fixed wording.
-var errTempGone = errors.New("the turn's temp folder is gone")
-
-// sameAt is whether name in r is the folder held is opened on, not a link.
-func sameAt(r *os.Root, name string, held *os.Root) bool {
-	fi, err := r.Lstat(name)
-	if err != nil || fi.Mode()&fs.ModeSymlink != 0 {
-		return false
-	}
-	got, err := held.Stat(".")
-	return err == nil && os.SameFile(fi, got)
+	path   string // its TMPDIR
+	name   string // its name in the runner's folder
+	parent *os.Root
+	own    *os.Root
 }
 
 // pathOf is the folder's path, "" for none.
@@ -636,23 +590,6 @@ func (t *ownTemp) pathOf() string {
 		return ""
 	}
 	return t.path
-}
-
-// open answers a new handle on the turn's folder, once its TMPDIR still
-// leads to it: the root's path names the root of the turn's start, the
-// runner's name in it that runner's folder, and the turn's name in that
-// the folder the turn holds. A folder removed, moved or replaced on the way
-// fails, with errTempGone.
-func (t *ownTemp) open() (*os.Root, error) {
-	if t == nil || t.own == nil || !rootUnchanged(t.rootPath, t.root) ||
-		!sameAt(t.root, t.runner, t.parent) || !sameAt(t.parent, t.name, t.own) {
-		return nil, errTempGone
-	}
-	r, err := t.own.OpenRoot(".")
-	if err != nil {
-		return nil, errTempGone
-	}
-	return r, nil
 }
 
 // Measure is called with each file and folder a walk of turns' temp
