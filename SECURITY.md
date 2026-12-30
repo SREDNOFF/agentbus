@@ -542,8 +542,8 @@ make one of them worse is.
   still gets its reply. A message already handed to a working turn may still
   reach that turn's model.
 - **On another address than this machine's, AgentBus speaks plain HTTP.** Keys
-  and tokens then cross the network unencrypted. Use a network you trust or a
-  tunnel.
+  and tokens then cross the network unencrypted. Use a network you trust, or
+  put TLS in front of it.
 - **AgentBus checks only the credentials of a call for its own tokens.** It
   refuses a call to a vendor that carries one in a credential header or query
   parameter. It does not check other headers, the path or the body, so a token

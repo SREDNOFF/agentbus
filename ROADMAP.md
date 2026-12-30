@@ -27,10 +27,9 @@ One release, when it is solid. There is no 0.7.9: what was planned for it ships 
 
 - **The box goes:** no agent runs in it any more. What limits an agent is the machine it runs on, and
   what its key may do.
-- **Attach a machine:** one command attaches any machine to a control on another network, and it stays
-  attached.
-- **Control on its own server:** it has its own domain, you sign in from any browser, and agents run
-  only on the machines you attach.
+- **Attach a machine:** one command and a code made ahead, so nobody has to approve it while it waits.
+  It is attached while its runner runs: stop the runner and nothing is left running there.
+- **The guide covers machines:** how to join one, approve it and label it, so your assistant can do it.
 
 Smaller releases, 0.8.1 and on, bring fixes when they are needed.
 
