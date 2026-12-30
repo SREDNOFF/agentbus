@@ -131,17 +131,10 @@ type Info struct {
 	// settings, memory, plugins and transcripts there only, whatever the
 	// runner's own environment says.
 	ConfigEnv, ConfigDir string
-	// WallHome says the harness runs with HOME at the session's own home in
-	// a wall, on any access: on the person's real home it rewrites what
-	// runs later outside the wall (agy's bin/agentapi), so no state list
-	// could let it work. HomeLinks are files of the person's home, relative
-	// to it, linked into that home on a turn on the tool's own login, so the
-	// tool reads its login through the link; the wall refuses a write
-	// through it, and the person's file stays the one copy. Every such home
-	// on macOS also links the person's Library/Keychains, whatever the
-	// harness (run's machineHomeLinks), so a login in the Keychain is
-	// reached the way it is with the real HOME.
-	WallHome  bool
+	// HomeLinks are files of the person's home, relative to it, that a
+	// session's own home linked to on a turn on the tool's own login, up to
+	// 0.7.8. No turn links them now; an agent's home that still holds such
+	// a link loses it before the home is read (run's UnlinkPerson).
 	HomeLinks []string
 	// HomeLogin, when set, says the tool can keep a login of its own in an
 	// agent's home (DESIGN_login_folders L1, L2): the person signs the agent
@@ -197,29 +190,6 @@ type Info struct {
 	// row says it is not logged in, such as "codex login". Empty: the tool
 	// is logged in by running it and following its prompts.
 	LoginCommand string
-	// Keychain names the macOS Keychain items the tool keeps its own login
-	// in (slice 3 of 0.6.11, measured 2026-12-02). The wall never hides
-	// what a turn needs to reach them: the Keychains folder stays
-	// readable, and srt's own profile allows the Keychain's Mach services.
-	// Names only: AgentBus never reads an item.
-	Keychain []string
-	// KeychainOnly says that on macOS the tool keeps its own login in the
-	// Keychain items Keychain names and nowhere else, as measured on the
-	// version noted in its file: with none of them there it is not logged
-	// in. A runner then ends a walled turn on its own login at once, with a
-	// sentence that says what to do, before the tool would wait on a sign-in
-	// prompt (run's loginMissing). It asks only whether an item exists.
-	// False for a tool with another place for its login (Claude Code's file
-	// fallback): no item then says nothing.
-	KeychainOnly bool
-	// KeychainNeeds are files of the home, relative to it, without which
-	// the tool does not look in the Keychain at all, item or no item
-	// (agy 1.6.1's empty .gemini/antigravity-unified-session). Each is also
-	// one of HomeLinks, so a session's home gets the person's own. With
-	// KeychainOnly, a home missing one of them reads as not logged in, as
-	// a missing item does (run's loginMissing). Only whether each exists is
-	// asked; none is read.
-	KeychainNeeds []string
 	// Leftover is the folder, in control's subscriptions folder, that a
 	// Connect before 0.6.11 kept as the tool's home there (agy's): no turn
 	// edits it, and AgentBus never removes it. Empty: none.

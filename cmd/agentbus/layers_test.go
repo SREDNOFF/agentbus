@@ -110,12 +110,6 @@ func TestPackageLayers(t *testing.T) {
 		// homefiles, which copies the policy's home_files into a session's
 		// home, uses nothing of the module.
 		{[]string{"homefiles"}, anything},
-		// wall, what is left of the wall around a turn's processes (the
-		// tools bundle's lock), uses nothing of the module, and only
-		// tools/toolsum uses it: control knows a wall of 0.7.8 by its level
-		// and a runner's report, never builds one.
-		{[]string{"wall"}, anything},
-		{controlSide, []string{"wall"}},
 		// testwait, the one way a test waits, proctest, how a test reads a
 		// process's state, racetest, the race setting of a test's
 		// children, and testchild, the stacks of a test's children, use

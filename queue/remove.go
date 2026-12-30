@@ -247,8 +247,9 @@ func (q *Queue) machineOfCopy(team string, ws ids.WorkspaceID) (string, error) {
 }
 
 // ranOn are the machines a turn of r's session was taken on, or one that may
-// hold something of r's agent: a turn in its own home, or a turn in the box
-// that acted with its key, a command it handed over too, which used its cache.
+// hold something of r's agent: a turn in its own home, or a turn in the box,
+// before 0.8, that acted with its key, a command it handed over too, which
+// used its cache.
 func (q *Queue) ranOn(team string, r Removal) ([]string, error) {
 	where, args := `j.session = ?`, []any{team, r.Session}
 	if r.Agent != "" {
@@ -323,10 +324,7 @@ var removeTake = `(j.kind = 'turn' AND NOT EXISTS (SELECT 1 FROM jobs rr WHERE r
 func endRemovalsTx(tx *sql.Tx, now time.Time) error {
 	res, _ := json.Marshal(Result{Refused: MachineRemovedWhy, Status: 409, OutcomeDue: true})
 	if _, err := tx.Exec(`UPDATE jobs SET state = ?, reason = ?, result = ?, updated = ?, ended = ?
-		WHERE state = 'queued' AND kind = '`+KindRemove+`' AND (CASE WHEN json_extract(spec, '$.remove.scratch') IS NOT NULL
-			THEN EXISTS (SELECT 1 FROM copies s WHERE s.id = `+jobCopyKey("jobs")+` AND s.team = jobs.team AND `+copyMachineGone("s")+`)
-			ELSE NOT EXISTS (SELECT 1 FROM runners r WHERE r.team = jobs.team
-				AND r.removed IS NULL AND `+roleColOf("r")+` = '' AND `+machineColOf("r")+` = json_extract(jobs.spec, '$.machine')) END)`,
+		WHERE state = 'queued' AND kind = '`+KindRemove+`' AND `+machineGone("jobs.team", jobMachine("jobs")),
 		Failed, ReasonSetup, string(res), nanos(now), nanos(now)); err != nil {
 		return fmt.Errorf("queue: write job: %w", err)
 	}

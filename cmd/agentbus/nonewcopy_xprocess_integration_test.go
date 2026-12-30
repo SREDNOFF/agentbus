@@ -32,7 +32,7 @@ type leftByEarlier struct {
 	// beforeLogin are saved agents to save as before 0.7.8, with no login
 	// (agentstest.SavedBefore).
 	beforeLogin []ids.AgentID
-	// boxed are saved agents to save with the box, as releases before 0.7.9
+	// boxed are saved agents to save with the box, as releases before 0.8
 	// did for a request that named none (agentstest.SavedBoxed).
 	boxed []ids.AgentID
 	// byHand are agents to save with no package, as releases before 0.7.8 did

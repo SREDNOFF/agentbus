@@ -1,6 +1,6 @@
 package queue
 
-// No turn runs in the box (0.7.9, #915), and unboxed is the one place that says
+// No turn runs in the box (0.8, #915), and unboxed is the one place that says
 // so. Every job control writes goes through it, so new, retried, delivered, timer
 // and automation turns do; and so does every job it reads (scanJob), so one an
 // earlier release queued for the box runs without it, its row unchanged.

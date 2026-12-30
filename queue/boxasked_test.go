@@ -7,7 +7,7 @@ import (
 	"github.com/staysup/agentbus/ids"
 )
 
-// What a release before 0.7.9 stored of the box is no part of what a request asked:
+// What a release before 0.8 stored of the box is no part of what a request asked:
 // one sent again finds the job it made then.
 func TestTheBoxIsNoPartOfTheAsk(t *testing.T) {
 	sp := Spec{Harness: "claude", Session: ids.SessionID("s1"), Prompt: "p"}

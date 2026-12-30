@@ -76,7 +76,7 @@ func SavedBefore(t testing.TB, b agents.Backend, s *agents.Store, id ids.AgentID
 	return ag, again
 }
 
-// SavedBoxed makes the saved agent id of s, in b, one a release before 0.7.9
+// SavedBoxed makes the saved agent id of s, in b, one a release before 0.8
 // saved with box word: "" for the box, asker or none. It answers the agents read
 // again from b, as a start of control reads them, and the row as it was written.
 func SavedBoxed(t testing.TB, b agents.Backend, s *agents.Store, id ids.AgentID, word string) (row json.RawMessage, again *agents.Store) {

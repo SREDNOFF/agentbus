@@ -10,7 +10,7 @@
 #                         as file:///tmp/dist for a local build; needs
 #                         AGENTBUS_VERSION. The GitHub release when unset.
 #
-# No turn needs an AppArmor profile. For an AgentBus before 0.7.9 with agents in
+# No turn needs an AppArmor profile. For an AgentBus up to 0.7.8 with agents in
 # the box, on a system that restricts unprivileged user namespaces (Ubuntu 24.04
 # and later), this adds one. The binary must be one only root can change:
 #
@@ -21,11 +21,12 @@
 #
 # To take it away: sudo apparmor_parser -R /etc/apparmor.d/agentbus && sudo rm /etc/apparmor.d/agentbus
 #
-# AgentBus brings its own tools: the wall around a turn's processes (srt and
-# the Node.js it runs on, and on Linux bwrap, socat and ripgrep). They come in
-# the release tarball, pinned, and go beside the binary as
-# <install dir>/../libexec/agentbus-tools/<bundle>, where agentbus looks for
-# them. Nothing needs to be installed on the machine, and no turn waits for them.
+# A release up to 0.7.8 brings its own tools for the box in its tarball (srt
+# and the Node.js it runs on, and on Linux bwrap, socat and ripgrep), and they
+# go beside the binary as <install dir>/../libexec/agentbus-tools/<bundle>,
+# where it looks for them. A later release has none, and an install of one
+# leaves that folder as it is: an agentbus up to 0.7.8 that still runs keeps
+# its tools.
 #
 set -eu
 
@@ -93,14 +94,20 @@ open_to_others() {
   done
 }
 
-# old_box is for a release before 0.7.9, $version, whose agents may run in the
-# box: on a system that needs it, it installs the AppArmor profile for the
-# binary at $1 (root, AGENTBUS_APPARMOR=yes), or says the command.
-old_box() {
+# old_release: $version is a release up to 0.7.8, whose agents may run in the
+# box.
+old_release() {
   case "$version" in
-    0.[0-6].* | 0.7.[0-8] | 0.7.[0-8]-*) ;;
-    *) return 0 ;;
+    0.[0-6].* | 0.7.[0-8] | 0.7.[0-8]-*) return 0 ;;
   esac
+  return 1
+}
+
+# old_box is for a release up to 0.7.8 (old_release): on a system that needs
+# it, it installs the AppArmor profile for the binary at $1 (root,
+# AGENTBUS_APPARMOR=yes), or says the command.
+old_box() {
+  old_release || return 0
   needs_apparmor || return 0
   if [ "$(id -u)" = 0 ] && [ "${AGENTBUS_APPARMOR:-}" = yes ]; then
     # In a shell of its own: a refusal says why and the install goes on.
@@ -164,8 +171,9 @@ install_tools() {
   return 0
 }
 
-# apparmor_profile prints the profile for the binary at $1: the profile in
-# packaging/apparmor/agentbus, with its path.
+# apparmor_profile prints the profile for the binary at $1: the rules of the
+# profile releases up to 0.7.8 carried as packaging/apparmor/agentbus, with
+# its path.
 apparmor_profile() {
   cat <<PROFILE
 # AppArmor profile for agentbus, written by its install.sh: lets it make
@@ -224,7 +232,7 @@ case "$(uname -s)" in
   *) fail "unsupported system $(uname -s); macOS and Linux only" ;;
 esac
 
-# Where AppArmor restricts user namespaces, releases before 0.7.9 went in
+# Where AppArmor restricts user namespaces, releases up to 0.7.8 went in
 # /usr/local/bin for root. It stays so, so an update replaces that binary.
 if [ -z "${AGENTBUS_INSTALL_DIR:-}" ] && [ "$os" = linux ] && [ "$(id -u)" = 0 ] && needs_apparmor; then
   dir=/usr/local/bin
@@ -279,8 +287,10 @@ if ! mkdir -p "$dir" 2>/dev/null || [ ! -w "$dir" ]; then
   curl -fsSL https://raw.githubusercontent.com/$repo/main/install.sh | sudo AGENTBUS_INSTALL_DIR=/usr/local/bin sh"
 fi
 
-# The tools first: a new binary checks its bundle, an old one never looks.
-install_tools "$dir"
+# A release up to 0.7.8: its tools first, since its binary checks them.
+if old_release; then
+  install_tools "$dir"
+fi
 # Copy then rename, so a running agentbus is never half overwritten.
 cp "$tmp/agentbus" "$dir/.agentbus.new"
 chmod 755 "$dir/.agentbus.new"

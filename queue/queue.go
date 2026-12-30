@@ -135,7 +135,7 @@ const (
 	ReasonTimeout    = "timeout"
 	ReasonExit       = "exit"    // a command (an exec job) exited with a code other than 0
 	ReasonRevoked    = "revoked" // the key it acts with ended before it was taken (live.go)
-	ReasonNoBox      = "box"     // before 0.7.9: its agent asked for no box, and its key did not allow it. Only read
+	ReasonNoBox      = "box"     // before 0.8: its agent asked for no box, and its key did not allow it. Only read
 )
 
 // DefaultTeam is the one team every job and runner belongs to for now. The id
@@ -1848,12 +1848,11 @@ func (q *Queue) createAt(team, kind, key string, spec Spec, links Links, session
 		if err != nil {
 			return err
 		}
-		// A job runs on the runner that holds its workspace's copy, so its
-		// affinity is the workspace's, not the session's: an asked session goes to
-		// the runner holding the asker's. Keyed by the copy key (CopyKey), so a
-		// job with a workspace but no session still finds it.
-		if copyID := CopyKey(spec.Workspace, session); copyID != "" {
-			states, err := placeStates(tx, team, map[ids.SessionID]ids.WorkspaceID{ids.SessionID(session): copyID})
+		// A job's place is its workspace's, not its session's: an asked session
+		// goes to the machine of the asker's. Keyed by the copy key (CopyKey), so
+		// a job with a workspace but no session still finds it.
+		if CopyKey(spec.Workspace, session) != "" {
+			states, err := placeStates(tx, team, map[ids.SessionID]Spec{ids.SessionID(session): spec})
 			if err != nil {
 				return err
 			}
@@ -2540,8 +2539,7 @@ func takeSQL(kinds string) string {
 				AND (j.not_before IS NULL OR j.not_before <= ` + nowParam + `)
 				AND json_extract(j.spec, '$.awaits') IS NULL
 				AND ` + kinds + ` AND COALESCE(json_extract(r.caps, '$.role'), '') = ''
-				AND (j.kind IN ` + folderKinds + ` OR ` + jobCopyKey("j") + ` IS NULL OR NOT EXISTS (SELECT 1 FROM copies s WHERE s.id = ` + jobCopyKey("j") + ` AND s.team = j.team)
-					OR EXISTS (SELECT 1 FROM copies s WHERE s.id = ` + jobCopyKey("j") + ` AND s.team = j.team AND ` + copyHeldBy("s", "r") + ` AND s.closed IS NULL))
+				AND NOT EXISTS (SELECT 1 FROM copies s WHERE s.id = ` + jobCopyKey("j") + ` AND s.team = j.team AND s.closed IS NOT NULL)
 				AND ((j.kind NOT IN ` + laneKinds + ` AND j.kind != '` + KindExec + `') OR NOT EXISTS (SELECT 1 FROM jobs o WHERE o.team = j.team AND o.id != j.id AND (` + laneTake() + `)))
 				AND (` + machineTake + `) AND (` + labelsTake + `) AND (` + harnessTake + `) AND (` + needsTake + `) AND (` + removeTake + `) AND (` + scratchTake + `)
 				ORDER BY j.created, j.id LIMIT 1`

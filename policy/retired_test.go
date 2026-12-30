@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// boxForms are the forms of a line that named the box, which 0.7.9 took out of
+// boxForms are the forms of a line that named the box, which 0.8 took out of
 // the vocabulary, as keys and packages of an earlier release hold them.
 var boxForms = []string{
 	`{"allow":[{"action":"box"}]}`,

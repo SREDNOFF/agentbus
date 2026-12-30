@@ -7,7 +7,7 @@ package queue
 // work folder (runner/scratch.go), and with no machine named any runner that
 // can run its agent may take the first one.
 //
-// A scratch whose row a release before 0.7.9 marked boxed is a scratch like any
+// A scratch whose row a release before 0.8 marked boxed is a scratch like any
 // other: its turns run in it with its files and no box, and nothing reads the
 // mark (copies.boxed).
 //
@@ -30,7 +30,7 @@ import (
 // scratchTake: a turn in scratch goes only to a runner that says it makes one
 // (Capabilities.Scratch). With none, it waits.
 // So does the removal of one. The runner names its machine: the session stays
-// on it (copyHeldBy).
+// on it (jobMachine).
 var scratchTake = `COALESCE(json_extract(j.spec, '$.scratch'), json_extract(j.spec, '$.remove.scratch'), '') = ''
 	OR (COALESCE(json_extract(r.caps, '$.scratch'), 0) != 0 AND ` + machineColOf("r") + ` != '')`
 
@@ -40,7 +40,7 @@ var scratchTake = `COALESCE(json_extract(j.spec, '$.scratch'), json_extract(j.sp
 // first turn starts or is refused. With no row nothing is anywhere, so any runner
 // takes it, and the machine is the one that did.
 var scratchMachine = `CASE WHEN jobs.kind = '` + KindRemove + `' AND json_extract(jobs.spec, '$.remove.scratch') IS NOT NULL THEN COALESCE(
-	(SELECT ` + copyMachine("sm") + ` FROM copies sm WHERE sm.id = ` + jobCopyKey("jobs") + ` AND sm.team = jobs.team),
+	` + jobMachine("jobs") + `,
 	(SELECT ` + machineColOf("sr") + ` FROM attempts sa JOIN runners sr ON sr.id = sa.runner WHERE sa.id = jobs.attempt), '') ELSE '' END`
 
 // pinScratch records, as turn job j starts on runnerID, that its scratch is on

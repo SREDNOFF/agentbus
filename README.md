@@ -128,7 +128,7 @@ control. It runs as you there, like your terminal, and reads what your terminal
 reads. Work you do not trust belongs on a machine that holds none of your keys.
 
 **No agent runs in the box any more.** It was a wall round an agent that limited
-where it could write. An agent you saved with it runs without it from 0.7.9.
+where it could write. An agent you saved with it runs without it from 0.8.
 
 [Where agents work, in detail](docs/MODES_AND_AGENTS.md) has the full table.
 
@@ -259,7 +259,7 @@ once.
 
 ## Upgrading
 
-Read the two notes below first. Then install again the way you installed, and restart
+Read the notes below first. Then install again the way you installed, and restart
 `agentbus up`:
 
 - **Install script:** run the same `curl ... | sh` line. It replaces the binary.
@@ -268,6 +268,13 @@ Read the two notes below first. Then install again the way you installed, and re
 Your sessions and settings stay as they are. If you run runners on other
 machines, upgrade them too: control gives no work to a runner older than 0.7.7,
 and the machine's row says so.
+
+**From 0.7.8:** the tools of the box that 0.7.8 kept beside the binary stay where
+they are, so a runner of 0.7.8 that still runs keeps them. After an install
+script, they are in `libexec/agentbus-tools` beside the binary's folder: remove it
+once no runner of 0.7.8 runs. With Homebrew they are in the old version's folder,
+which Homebrew's own cleanup removes. Update through 0.8: it is the one release
+whose runners clear the build caches agents had in the box, up to 1.3 GB each.
 
 **If you used Copy, finish with your copies on 0.7.6.** Copy is gone in 0.7.7.
 Let the turns that work in a copy end, and let running Applies finish. Then apply
@@ -301,8 +308,8 @@ From before [0.6.11](https://github.com/StaysUp/agentbus/releases/tag/v0.6.11): 
   An agent's shell can reach the internet, and use a login it finds on the machine.
 - **Saved vendor keys and tokens are not encrypted on disk.** They are files in the data folder that
   only your user can read.
-- **On an address other than this machine's, AgentBus speaks plain HTTP.** Put TLS or a tunnel in
-  front of it before you join other machines.
+- **On an address other than this machine's, AgentBus speaks plain HTTP.** Put TLS in front of it
+  before you join machines over a network.
 - **Antigravity and OpenCode do not get an agent's role yet,** only AgentBus's tools. Say in the
   message what you want from them. Antigravity also keeps its own subagents on, and OpenCode makes
   no edits when its folder is below a git repository's root.

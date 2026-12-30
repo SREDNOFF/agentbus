@@ -68,7 +68,6 @@ var clockAllowed = map[string]int{
 	"run/ending.go":              4,  // the wait for an end's deadline, and for its listings after it (real)
 	"run/tagsweep.go":            3,  // whether that deadline has come (real); the poll meanwhile and a failed listing's next try (paces)
 	"run/run.go":                 3,  // its default clock; the done and output graces (real)
-	"run/keychain_darwin.go":     1,  // a call to the keychain (real)
 	// Waits in control's API: folder, fork and diff waits (likely guesses), polls.
 	"api/api.go":       4, // its default clock; a refused body's read deadline; the stream's ping (a pace)
 	"api/harnesses.go": 1,

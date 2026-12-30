@@ -83,8 +83,8 @@ step checks what AgentBus tells the agent, and `--real` checks what Claude Code 
 
 A run that ends early stops the turn it was waiting on before it stops `agentbus up`.
 
-CI runs the check on every change, in its wall job. To run the same thing on your checkout, with
-srt on your PATH or this platform's tools bundle built (`tools/pack-tools.sh darwin_arm64`, say):
+CI runs the check on every change, in its wall job (named for what it ran up to 0.7.8). To run the
+same thing on your checkout:
 
 ```sh
 make launch-check
