@@ -16,7 +16,8 @@ import (
 // it writes on its stdout, was cut to the error's 300 bytes and its rest kept
 // nowhere (its stderr held nothing). Made up, in the shape claude 2.1 writes.
 func TestAnAgentsLongErrorIsKeptWhole(t *testing.T) {
-	const key = "ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2"
+	const key = "FAKElongError0123456789"
+	redact.Known.Remember(key)
 	var reason strings.Builder
 	reason.WriteString("API Error: 400 the request was refused.")
 	for i := range 12 {

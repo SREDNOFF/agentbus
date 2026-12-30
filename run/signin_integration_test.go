@@ -69,8 +69,8 @@ func signedInHome(t *testing.T, e *Engine, agent ids.AgentID) string {
 	return home
 }
 
-// recorded is want as the record keeps an error: with what looks like a
-// secret hidden (event.Redacted). It hides none of these sentences
+// recorded is want as the record keeps an error: with every
+// credential this process handled hidden. It hides none of these sentences
 // (harness.TestTheHomeSignInLineIsShownWhole).
 func recorded(want string) string { return redact.String(want) }
 

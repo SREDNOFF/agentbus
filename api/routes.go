@@ -1139,7 +1139,7 @@ var packageRoutes = []route{
 		doc: "Check a package, sent as the body in YAML or JSON, as a file of the registry repository holds it. Nothing is stored. " +
 			"It is the one check: the same code checks the built-ins this binary carries, the registry repository's pull requests (agentbus packages check), and every package read. " +
 			"The reply says whether it is valid and, when it is not, the field and why: one refusal, the first found. " +
-			"It refuses any field that could hold a secret (by its name, such as api_key or token, or a value shaped like a key), a value that holds $inputs other than as the whole value $inputs.<name>, and an input no field uses. " +
+			"It refuses any field that could hold a secret (by its name, such as api_key or token, or a value that holds a key or a token of AgentBus), a value that holds $inputs other than as the whole value $inputs.<name>, and an input no field uses. " +
 			"An agent's spec is checked as POST /api/v0/agents checks its body, with each input's default, first enum value or a fitting sample in its place. " +
 			"An agent package may have needs, with policy only: the lines its role needs, checked as the policy of POST /api/v0/keys is, with no $inputs. Another field there, such as a harness or a server it depends on, is refused: this release matches no runner to them. " +
 			"A tool's call is checked against this API: refused are a route that does not exist or that no turn may call, a body field the route does not take, an input the package does not have or does not use, an input in the path that may be absent, and more than one call. " +
