@@ -419,7 +419,7 @@ var Kinds = []KindInfo{
 	{TurnStarted, "A person's message started a turn. Stored once per turn id; text holds their words; agent and folder name the run's agent and folder, empty when no run started the session (a record from before 0.6.10 only). A turn started by POST /api/v0/turns has its turn.started stored by the API, with the prompt as sent, before its agent starts. Since 0.6.10 only a run starts a turn: a model call never writes a turn.started.", nil},
 	{ModelRequested, "The harness sent a request to the model: model and tools_offered, and replay_changed when AgentBus left something out of it. A request that offers no tools is a side call, and so is one of a run turn that offers tools under another system prompt (or conversation key) than the turn's line, set by its first request that offers tools and carries the person's message: side is set on every event of its exchange.", nil},
 	{ModelResponded, "The model replied: status, text, stop_reason, usage, latency_ms, cost_usd, or error, with the vendor's error_type and request_id when its error body has them.", nil},
-	{ToolRequested, "The model asked for a tool: tool_id, tool_name, tool_input.", []string{"tool_id"}},
+	{ToolRequested, "The model asked for a tool: tool_id, tool_name, tool_input, and outside when a file tool names a path outside the turn's folders.", []string{"tool_id"}},
 	{ToolCompleted, "A tool's result reached the model: tool_id, tool_output, tool_error. Match it to its call by tool_id, never by turn.", []string{"tool_id"}},
 	{TurnCompleted, "The turn ended, from the model's stop reason: outcome and stop_reason. A side call (side) never writes one. " +
 		"A record from before 0.6.10 can hold turns a model call started with no run, from traffic pointed at the gateway by hand: their turn id is a hash of the conversation, " +
@@ -675,11 +675,14 @@ type Event struct {
 	CostUSD      *float64 `json:"cost_usd,omitempty" doc:"On model.responded: the call's cost from the built-in price table. Absent when it is unknown: the reply had no usage, or nothing in it has a price (a model the table does not hold). Never 0 for an unknown cost."`
 	CostComplete *bool    `json:"cost_complete,omitempty" doc:"On model.responded: false means cost_usd is a lower bound, or absent."`
 
-	ToolID     string          `json:"tool_id,omitempty" doc:"Match a tool.completed to its tool.requested by this, never by turn."`
-	ToolName   string          `json:"tool_name,omitempty"`
-	ToolInput  json.RawMessage `json:"tool_input,omitempty" doc:"On tool.requested: the tool's input, as the model sent it."`
-	ToolError  *bool           `json:"tool_error,omitempty"`
-	ToolOutput string          `json:"tool_output,omitempty"`
+	ToolID    string          `json:"tool_id,omitempty" doc:"Match a tool.completed to its tool.requested by this, never by turn."`
+	ToolName  string          `json:"tool_name,omitempty"`
+	ToolInput json.RawMessage `json:"tool_input,omitempty" doc:"On tool.requested: the tool's input, as the model sent it."`
+	// Outside, on tool.requested, is decided on the runner, which knows the
+	// folders' real paths (run.Engine FileCalls).
+	Outside    bool   `json:"outside,omitempty" doc:"On tool.requested, true: a file tool of the harness names a path outside the turn's folders, which are the folder it works in (a scratch too) and its own temp folder. The agent's own home is outside. Links are followed. Nothing was refused and the agent was not told. Absent: every path is inside, or AgentBus could not read one, or the tool is no file tool: a shell command is never marked. Absent before 0.7.9."`
+	ToolError  *bool  `json:"tool_error,omitempty"`
+	ToolOutput string `json:"tool_output,omitempty"`
 	// Rule, on action.refused and tool.refused: what refused it. On
 	// approval.requested and approval.decided, which only releases before
 	// 0.7.4 wrote, it is the first entry of the permission rules the call

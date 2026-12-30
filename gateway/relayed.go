@@ -21,6 +21,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -47,6 +48,31 @@ const EditedHeader = "X-Agentbus-Edited"
 // prompt; control's relay keeps none. Its value is read only as the one word
 // LineOff (OffLineOf), never as text, and a vendor never gets it.
 const LineHeader = "X-Agentbus-Line"
+
+// ToolsHeader carries to control's relay the names of the tools whose
+// tool.requested the runner sends itself (harness.FileToolNames): only the
+// runner can say that a path is outside the turn's folders (SetFiles), and a
+// stored event is never changed. Control's relay records every other call's. Its
+// value is read only as names to compare with a reply's (ToolsOf), never kept,
+// and a vendor never gets it.
+const ToolsHeader = "X-Agentbus-Tools"
+
+// toolShape and maxTools bound what ToolsOf reads.
+var toolShape = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+
+const maxTools = 64
+
+// ToolsOf reads ToolsHeader's value: the tool names in it, at most maxTools.
+// Anything else in it is dropped.
+func ToolsOf(v string) []string {
+	var out []string
+	for _, n := range strings.Split(v, ",") {
+		if n = strings.TrimSpace(n); toolShape.MatchString(n) && len(out) < maxTools {
+			out = append(out, n)
+		}
+	}
+	return out
+}
 
 // ReplyHeader, set to ReplyControl, says that control itself wrote a reply: every
 // one of the runner protocol (jobs.FromControl), and an answer the relay gives in
@@ -143,6 +169,9 @@ type Relayed struct {
 	// OffLine is the runner's gateway's word that the call offers tools off
 	// its turn's line (LineHeader, read by OffLineOf): it is a side call.
 	OffLine bool
+	// RunnerTools are the tools whose tool.requested the runner sends itself
+	// (ToolsHeader, read by ToolsOf).
+	RunnerTools []string
 	// Path is the vendor path, decoded, such as /v1/messages.
 	Path string
 	// Header edits the request that goes to the vendor: it adds the

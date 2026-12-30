@@ -77,7 +77,8 @@ type Gateway struct {
 	// that carries it fixes the turn's line (offLine). Nil: no line is known,
 	// so no call is off it.
 	prompts func(session, turn string) (prompt string, found bool)
-	prefix  string // cut from the vendor path before anything reads it (SetPrefix)
+	files   func(session, turn string) FileCalls // nil unless SetFiles was called
+	prefix  string                               // cut from the vendor path before anything reads it (SetPrefix)
 	// upWait: how long a call whose next hop refuses the connection is held
 	// and tried again (SetUpstreamWait, waitUp); zero sends the error on.
 	upWait time.Duration
@@ -251,6 +252,7 @@ func New(upstream *url.URL, a adapter.Adapter, sink event.Sink) *Gateway {
 			r.Out.Header.Del(ExchangeHeader)
 			r.Out.Header.Del(EditedHeader)
 			r.Out.Header.Del(LineHeader)
+			r.Out.Header.Del(ToolsHeader)
 			ex, ok := r.In.Context().Value(exchangeKey{}).(*exchange)
 			switch {
 			case ok && ex.call.NoCredential:
@@ -282,6 +284,7 @@ func New(upstream *url.URL, a adapter.Adapter, sink event.Sink) *Gateway {
 			}
 			if ok && g.sendExchange && rl == nil && !own {
 				r.Out.Header.Set(ExchangeHeader, ex.id)
+				r.Out.Header.Set(ToolsHeader, strings.Join(harness.FileToolNames(), ","))
 				if v := editedValue(ex.edited, ex.changed); v != "" {
 					r.Out.Header.Set(EditedHeader, v)
 				}
@@ -424,6 +427,11 @@ type exchange struct {
 	// replaced: the run turn's replaced tools (Guard.Replaced), refused in
 	// the reply.
 	replaced []harness.Replacement
+	// files: the run turn's file tools, for the mark on their calls (SetFiles).
+	files FileCalls
+	// runnerTools: the tools whose tool.requested the runner sends itself
+	// (ToolsHeader), so control's relay records none.
+	runnerTools []string
 	// edited: what AgentBus changed in the harness's request (Rewrite's
 	// Edited, or a relayed call's EditedHeader), put on model.responded.
 	edited []string
@@ -822,7 +830,7 @@ func (g *Gateway) serve(w http.ResponseWriter, r *http.Request, session, runTurn
 	if rl != nil {
 		// The runner's gateway changed the call (EditedHeader); control's
 		// record says so on its model.responded.
-		ex.edited, ex.changed = rl.Edited, rl.Changed
+		ex.edited, ex.changed, ex.runnerTools = rl.Edited, rl.Changed, rl.RunnerTools
 	}
 	g.signinOf(ex, r)
 	if runTurn != "" {
@@ -888,6 +896,9 @@ func (g *Gateway) serve(w http.ResponseWriter, r *http.Request, session, runTurn
 		}
 		if g.guard != nil && runTurn != "" && rl == nil {
 			ex.replaced = g.guard.Replaced(session, runTurn)
+		}
+		if g.files != nil && runTurn != "" && rl == nil {
+			ex.files = g.files(session, runTurn)
 		}
 		var replayed int
 		// A call off the turn's line still goes to the rewriter, whose own
@@ -1245,6 +1256,12 @@ func (g *Gateway) finish(ex *exchange, status int, header http.Header, raw []byt
 		// A side call's reply is not the agent's: its end is not the turn's.
 		if ex.side && e.Kind == event.TurnCompleted {
 			continue
+		}
+		if e.Kind == event.ToolRequested {
+			if slices.Contains(ex.runnerTools, e.ToolName) {
+				continue // the runner sends it, marked or not (ToolsHeader)
+			}
+			e.Outside = ex.files.outside(e.ToolName, e.ToolInput, ex.side)
 		}
 		if e.Kind == event.ModelResponded {
 			e.LatencyMS = &latency
