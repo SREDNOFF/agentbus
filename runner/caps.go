@@ -50,7 +50,7 @@ func (r *Runner) caps(harnesses []harness.Report) *queue.Capabilities {
 			}
 		}
 	}
-	c := &queue.Capabilities{OS: runtime.GOOS, Arch: runtime.GOARCH, CLIs: harnesses, Inventory: MachineInventory()}
+	c := &queue.Capabilities{OS: runtime.GOOS, Arch: runtime.GOARCH, Version: r.cfg.Version, CLIs: harnesses, Inventory: MachineInventory()}
 	// How the machine would make a copy is not reported: none is made, and
 	// finding it out wrote to the folder the old copies are in.
 	// The last walk of the runner's folder, only to a control that reads it:

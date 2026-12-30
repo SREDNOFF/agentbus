@@ -48,6 +48,7 @@ type RunnerInfo struct {
 	LabelsSet   []string        `json:"labels_set" doc:"The labels set on the machine through the API (PUT /api/v0/runners/{id}/labels/{label}), sorted: a beat of its runner never changes them, and they stay when the runner restarts or the machine signs in again. Who set each is on its runner.label_set event. Empty when none."`
 	OS          string          `json:"os,omitempty" doc:"Its operating system, as Go names it, such as linux or darwin. Absent before its first report."`
 	Arch        string          `json:"arch,omitempty" doc:"Its processor, as Go names it, such as amd64 or arm64. Absent before its first report."`
+	Version     string          `json:"version,omitempty" doc:"The AgentBus release its runner runs, as its last report said: such as 0.8.0, or dev for a build from a clone. Absent before its first report, and from a runner of 0.7.8 or before, which reports none: on a machine with generation set, absent means 0.7.8 or before."`
 	// Harnesses: the runner's last probe of each harness.
 	Harnesses []RunnerProbe        `json:"harnesses" doc:"Its last report of each CLI, in the order it reported them: one row per harness in the registry, and from 0.7.1 per custom agent. Empty for a connector, and before its first report."`
 	Folders   []queue.RunnerFolder `json:"folders" doc:"Its report's folders, each as GET /api/v0/folders lists it, which is a view of this section. None for a turn that works in no folder, as there. Empty before its first report, and when it holds none."`
@@ -302,7 +303,7 @@ func runnerInfo(rn queue.Runner, now time.Time) RunnerInfo {
 		v.Role = queue.RoleConnector
 	}
 	v.Finishing = rn.FinishingNow(now)
-	v.OS, v.Arch = c.OS, c.Arch
+	v.OS, v.Arch, v.Version = c.OS, c.Arch, c.Version
 	if c.Inventory != nil {
 		// As the runner reported it: turns is its default; capacity is
 		// what holds now, a person's value when one is set.

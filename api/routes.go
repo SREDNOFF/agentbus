@@ -747,7 +747,8 @@ var routes = slices.Concat([]route{
 			"Under full_mark it also asks for no new turns: taking is false, and control hands it no turn, so a turn waits, queued, until free space is back above the mark. Turns already running carry on, and commands still run. A turn held this way holds no place in its workspace's order: a command made after it runs first. The runner reports the state it read before it starts clearing, and again when the clear ends. why says in words what state and taking come from. " +
 			"outside_bytes is what else uses the disk: the person's caches, vendor transcripts, other programs. The runner never touches it. A runner before protocol 17 reports no state and takes turns whatever its disk holds; one before 16 reports no storage. " +
 			"The report's age is read by control's clock: once reported_at is 3 probe intervals old, every login reads unknown (reason stale) and the runner has no traits, whatever it said last. " +
-			"A machine that runs an older AgentBus is listed with older_protocol, and its logins read unknown (reason older_agentbus): update AgentBus there. " +
+			"version is the AgentBus release its runner runs, absent from one of 0.7.8 or before. " +
+			"A machine that runs an older AgentBus than control takes is listed with older_protocol, and its logins read unknown (reason older_agentbus): update AgentBus there. " +
 			"pending lists the machines that ran agentbus join and wait for the person's approval. " +
 			"capacity is each machine's turns at once: how many delegated turns it runs at once, set on its row (PUT /api/v0/runners/{id}/turns-at-once) or, when nobody set it, the default its runner reports (half its CPUs, 2 to 8). " +
 			"delegated says how delegated turns stand: how many are busy and how many wait for a place, in all and on each runner. " +

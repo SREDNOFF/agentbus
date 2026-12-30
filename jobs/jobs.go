@@ -296,7 +296,9 @@ const (
 // nothing said; it refuses the runner instead, which says to upgrade control first
 // and waits (runner's OldControlOf). A runner of 27 is still given every job: it
 // runs a turn that says no box with none, and keeps the limits of the tool for an
-// agent saved before 0.7.8 or with home person (MinProtocol stays 26).
+// agent saved before 0.7.8 or with home person (MinProtocol stays 26). A runner of
+// 28 also reports its release (queue.Capabilities.Version). A control of 27 refuses
+// it before it reads that field, and no release spoke 28 without it.
 const ProtocolVersion = 28
 
 // MinProtocol is the oldest runner protocol control gives work. An older runner is

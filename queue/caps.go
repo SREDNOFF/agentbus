@@ -19,6 +19,9 @@ import (
 type Capabilities struct {
 	OS   string `json:"os,omitempty"`
 	Arch string `json:"arch,omitempty"`
+	// Version is the runner's AgentBus release, or dev for a source build. ""
+	// from a runner of 0.7.8 or before, which reports none. It routes nothing.
+	Version string `json:"version,omitempty"`
 	// Isolation was the names of the isolation backends the build knew,
 	// retired in 0.6.11 for what the runner found it can do (Copies, and
 	// each folder's Method). A runner of an earlier 0.6.11 build still
@@ -183,7 +186,7 @@ func (c Capabilities) Check() string {
 	if c.Role != "" {
 		return "agentbus connector was retired in 0.5: run agentbus runner on the folder's machine, with the same data folder"
 	}
-	if len(c.Folders) > MaxFolders || len(c.CLIs) > 64 || len(c.OS) > 32 || len(c.Arch) > 32 {
+	if len(c.Folders) > MaxFolders || len(c.CLIs) > 64 || len(c.OS) > 32 || len(c.Arch) > 32 || len(c.Version) > 128 {
 		return "capabilities lists too much"
 	}
 	if len(c.Folders) > 0 && mid == "" {
