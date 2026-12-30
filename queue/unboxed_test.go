@@ -27,8 +27,7 @@ func asSent(t *testing.T, j Job) Job {
 	return got
 }
 
-// A new turn runs with no box whatever its agent was saved with, and a caller's own
-// word of a box or a wall is not kept. A runner that can build no wall takes it, one
+// A new turn runs with no box, and a caller's own word of one is not kept. A runner that can build no wall takes it, one
 // of a build before the wall and one whose probe failed too.
 func TestANewTurnHasNoBox(t *testing.T) {
 	for _, caps := range []*Capabilities{nil, {OS: "darwin"},
@@ -36,16 +35,16 @@ func TestANewTurnHasNoBox(t *testing.T) {
 		{Wall: &WallReport{Engine: "srt", Levels: []string{WallCopy, "sandbox"}}}} {
 		q, _ := open(t)
 		r := capsRunner(t, q, nil, caps)
-		for _, box := range []string{"", policy.BoxNone, policy.BoxAsker, "other"} {
+		for _, box := range []string{"", "none", "asker", "other"} {
 			sp := inFolder("p "+box, "/x"+box)
-			sp.AgentBox, sp.Wall, sp.ScratchBoxed = box, WallCopy, true
+			sp.AgentBox = box
 			made := makeJob(t, q, sp)
 			j, err := takeStart(t, q, r)
 			if err != nil || j.ID != made.ID || !noBox(asSent(t, j)) || !noBox(made) {
 				t.Errorf("saved with box %q: %+v, %v; want it started with none", box, j.Spec, err)
 			}
-			if stored := storedSpec(t, q, j.ID); stored.AgentBox != policy.BoxNone || stored.Wall != "" {
-				t.Errorf("saved with box %q: stored with box %q wall %q, want none", box, stored.AgentBox, stored.Wall)
+			if stored := storedSpec(t, q, j.ID); stored.AgentBox != "none" || namesTheBox(rawSpec(t, q, j.ID)) {
+				t.Errorf("saved with box %q: stored as %s, want none", box, rawSpec(t, q, j.ID))
 			}
 		}
 	}
@@ -69,10 +68,10 @@ func rawSpec(t *testing.T, q *Queue, id string) (raw string) {
 }
 
 // boxedRow makes job id's row what 0.7.8 stored for a turn in the box: no word of
-// agent_box, and its wall.
+// agent_box, its wall, and the words of a boxed scratch.
 func boxedRow(t *testing.T, q *Queue, id string) string {
 	t.Helper()
-	if _, err := q.db.Exec(`UPDATE jobs SET spec = json_set(json_remove(spec, '$.agent_box'), '$.wall', 'copy') WHERE id = ?`, id); err != nil {
+	if _, err := q.db.Exec(`UPDATE jobs SET spec = json_set(json_remove(spec, '$.agent_box'), '$.wall', 'copy', '$.scratch_own', json('true'), '$.scratch_boxed', json('true')) WHERE id = ?`, id); err != nil {
 		t.Fatal(err)
 	}
 	return rawSpec(t, q, id)
@@ -86,7 +85,6 @@ func TestABoxedTurnQueuedBeforeRunsWithNoBox(t *testing.T) {
 	q, _ := open(t)
 	r := capsRunner(t, q, nil, &Capabilities{Machine: conA, Scratch: true})
 	first := scratchTurn("s1", "s1")
-	first.ScratchOwn = true
 	inScratch := makeJob(t, q, first)
 	raw := map[string]string{inScratch.ID: boxedRow(t, q, inScratch.ID)}
 	if _, err := q.db.Exec(`INSERT INTO copies(id, team, runner, kind, folder, created, boxed) VALUES('s1', ?, ?, ?, '', 1, 1)`, DefaultTeam, r.ID, WorkspaceScratch); err != nil {
@@ -143,7 +141,6 @@ func TestANewScratchIsNotMarkedBoxed(t *testing.T) {
 	q, _ := open(t)
 	r := capsRunner(t, q, nil, &Capabilities{Machine: conA, Scratch: true})
 	first := scratchTurn("s1", "s1")
-	first.ScratchOwn = true
 	boxedRow(t, q, makeJob(t, q, first).ID)
 	_, a := take(t, q, r)
 	if _, _, err := q.Start(r.ID, a.ID, a.Number, lease); err != nil {

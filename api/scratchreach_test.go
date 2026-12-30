@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/staysup/agentbus/event"
-	"github.com/staysup/agentbus/policy"
 	"github.com/staysup/agentbus/queue"
 	"github.com/staysup/agentbus/run"
 )
@@ -33,7 +32,7 @@ func TestWorkBelowAnOldCopyIsAsAnyInAScratch(t *testing.T) {
 		for _, agent := range []string{"Open", "Writer"} {
 			code, raw := callAs(t, e, tok, "POST", "/api/v0/turns", `{"agent":"`+agent+`","prompt":"hi","scratch":"asker"}`)
 			started := startedOf(t, code, raw)
-			if sp := turnJob(t, e, started.Turn).Spec; sp.AgentBox != policy.BoxNone || string(sp.Scratch) != id {
+			if sp := turnJob(t, e, started.Turn).Spec; sp.AgentBox != "none" || string(sp.Scratch) != id {
 				t.Errorf("%s asks %s: box %q in scratch %q, want none in %s", tok, agent, sp.AgentBox, sp.Scratch, id)
 			}
 			if agent == "Writer" {

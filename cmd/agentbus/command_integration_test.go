@@ -478,9 +478,9 @@ func TestRunCommandNeverGetsMoreThanItsTurn(t *testing.T) {
 		}
 		ran++
 		waitJob(t, e.server, e.tok, j.ID)
-		if level, err := e.server.store.TurnWall(j.Session, j.Turn); err != nil || level != "direct" || j.Spec.Wall != "" {
-			t.Errorf("the shell turn %s: wall %q (%v), job wall %q, want direct; its record: %q",
-				j.Turn, level, err, j.Spec.Wall, turnRecord(t, e.server.store, j.Session, j.Turn))
+		if level, err := e.server.store.TurnWall(j.Session, j.Turn); err != nil || level != "direct" {
+			t.Errorf("the shell turn %s: wall %q (%v), want direct; its record: %q",
+				j.Turn, level, err, turnRecord(t, e.server.store, j.Session, j.Turn))
 		}
 	}
 	// The delivered results of those over HTTP may have handed over more.

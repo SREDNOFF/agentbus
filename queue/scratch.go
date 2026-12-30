@@ -25,7 +25,6 @@ import (
 	"time"
 
 	"github.com/staysup/agentbus/ids"
-	"github.com/staysup/agentbus/policy"
 )
 
 // scratchTake: a turn in scratch goes only to a runner that says it makes one
@@ -43,23 +42,6 @@ var scratchTake = `COALESCE(json_extract(j.spec, '$.scratch'), json_extract(j.sp
 var scratchMachine = `CASE WHEN jobs.kind = '` + KindRemove + `' AND json_extract(jobs.spec, '$.remove.scratch') IS NOT NULL THEN COALESCE(
 	(SELECT ` + copyMachine("sm") + ` FROM copies sm WHERE sm.id = ` + jobCopyKey("jobs") + ` AND sm.team = jobs.team),
 	(SELECT ` + machineColOf("sr") + ` FROM attempts sa JOIN runners sr ON sr.id = sa.runner WHERE sa.id = jobs.attempt), '') ELSE '' END`
-
-// scratchBoxed is, in SQL, whether job a (the alias of a jobs row) worked in a
-// boxed scratch before 0.7.9: the one rule of the mark. Nothing reads or writes
-// it any more.
-//
-// The scratch's row decides once it is made. Before that, the job that makes
-// it decides: a turn in a scratch asked for with scratch own whose agent
-// does not ask for no box. Every other scratch is unmarked, as before: a
-// scratch shared with its asker, an API key's own scratch with no scratch
-// own, and one whose first agent runs with no box. A job of no scratch is
-// never in one.
-func scratchBoxed(a string) string {
-	return `(COALESCE((SELECT sb.boxed FROM copies sb WHERE sb.id = ` + jobCopyKey(a) + ` AND sb.team = ` + a + `.team AND sb.kind = '` + WorkspaceScratch + `'),
-		` + a + `.kind = '` + KindTurn + `' AND COALESCE(json_extract(` + a + `.spec, '$.scratch'), '') != ''
-		AND COALESCE(json_extract(` + a + `.spec, '$.scratch_own'), 0) != 0
-		AND COALESCE(json_extract(` + a + `.spec, '$.agent_box'), '') != '` + policy.BoxNone + `') != 0)`
-}
 
 // pinScratch records, as turn job j starts on runnerID, that its scratch is on
 // that runner's machine. The first start says it; a later one changes nothing.

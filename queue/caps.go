@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/staysup/agentbus/harness"
-	"github.com/staysup/agentbus/policy"
 )
 
 // Capabilities is what one runner reports of itself. Runners hold no
@@ -121,8 +120,8 @@ type WallReport struct {
 	InPlace bool `json:"in_place,omitempty"`
 }
 
-// Retired is a key a runner of an older build still sends: a strict decode
-// accepts it, nothing of it is read or kept, and it is never sent.
+// Retired is a key a runner of an older build still sends, or a job an older
+// release stored still holds (readSpec): a strict decode accepts it, nothing of it is read or kept, and it is never sent.
 type Retired struct{}
 
 // UnmarshalJSON reads nothing.
@@ -274,42 +273,6 @@ const FolderCapacity = 4
 
 // SpaceShape is an old copy's id on its runner: a job id.
 var SpaceShape = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`)
-
-// boxInPlace, wallOf and wallTake are how a take routed a boxed turn before
-// 0.7.9. No query uses them: a runner takes every turn, whatever its wall probe
-// says. boxInPlace says a turn job ran in the box: it does not ask for no box (NoBox).
-// A job that says nothing of the box is one.
-// A turn in a boxed scratch is one whatever it asks (NoBox).
-var boxInPlace = `(j.kind = 'turn' AND (COALESCE(json_extract(j.spec, '$.agent_box'), '') != '` + policy.BoxNone + `' OR ` + scratchBoxed("j") + `))`
-
-// wallOf is the wall a job's turn runs in, from the job itself: the one wall for
-// every turn in the box: the rule create stamps as spec.wall (WallOf). It is read
-// from the job's own fields, never the stamp, so a job queued before the stamp
-// existed (by a build before 0.6.9, then taken again after a lapsed attempt,
-// or found again by an idempotent retry) needs the wall all the same (found
-// in review 2026-11-28).
-var wallOf = `(CASE WHEN ` + boxInPlace + ` THEN '` + WallCopy + `' ELSE '' END)`
-
-// wallTake: a job whose turn runs in a wall (wallOf) goes to a runner whose
-// last wall probe lists that level. When no runner that could take the job
-// (seen within RunnerFresh, on the job's machine, with every label it asks
-// for) lists it, a runner that reported a wall probe at all may take it, and
-// refuses it with the probe's reason, so the turn ends failed with it. A
-// runner that reported no probe (one of a build before 0.6.9, which does not
-// know the field, or one whose first probe has not ended) never takes a
-// walled job: it would run the turn without the wall. A turn in the box in the
-// folder as it is (boxInPlace) goes, by both rules, only to a runner whose
-// build walls such a turn (WallReport.InPlace), so on a machine whose runner
-// is older it waits until the runner is updated. Its parameter is the
-// freshness cut, as harnessTake's.
-var wallTake = wallOf + ` = ''
-	OR (NOT ` + boxInPlace + ` OR COALESCE(json_extract(r.caps, '$.wall.in_place'), 0) != 0) AND (
-	EXISTS (SELECT 1 FROM json_each(r.caps, '$.wall.levels') l WHERE l.value = ` + wallOf + `)
-	OR (json_extract(r.caps, '$.wall') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM runners o, json_each(o.caps, '$.wall.levels') l
-		WHERE o.team = j.team AND o.seen >= ? AND o.removed IS NULL AND l.value = ` + wallOf + `
-		AND (NOT ` + boxInPlace + ` OR COALESCE(json_extract(o.caps, '$.wall.in_place'), 0) != 0)
-		AND (COALESCE(json_extract(j.spec, '$.machine'), '') = '' OR json_extract(j.spec, '$.machine') = json_extract(o.caps, '$.machine'))
-		AND NOT EXISTS (SELECT 1 FROM json_each(j.spec, '$.labels') x WHERE NOT ` + hasLabel("o", "x.value") + `))))`
 
 // labelsTake: a job with labels goes only to a runner with every one.
 var labelsTake = `NOT EXISTS (SELECT 1 FROM json_each(j.spec, '$.labels') l WHERE NOT ` + hasLabel("r", "l.value") + `)`
@@ -530,8 +493,8 @@ func addColumns(db *sql.DB) error {
 		// mark (runner.enrolled).
 		{"runners", "named", "INTEGER"},
 		{"runners", "named_due", "INTEGER"},
-		// 0.7.7: a scratch's mark, written once as it is made (scratch.go,
-		// scratchBoxed). A scratch made before it is unmarked, as it was.
+		// 0.7.7 and 0.7.8 marked a scratch boxed here. Nothing reads or writes
+		// it since (scratch.go).
 		{"copies", "boxed", "INTEGER NOT NULL DEFAULT 0"},
 	} {
 		var n int
