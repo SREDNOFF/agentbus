@@ -119,7 +119,7 @@ jobs:
           echo "gate-rest: $REST, groups: $GROUP_RESULT, wall: $WALL"
           test "$REST" = success && test "$GROUP_RESULT" = success && test "$WALL" = success
 
-  # install.sh still writes the AppArmor profile a release before 0.7.9
+  # install.sh still writes the AppArmor profile a release before 0.8
   # needs on Ubuntu 24.04 (install.sh apparmor), and only for a path no user
   # but root can change. The job's name is the one it had while it tested the
   # network jail (up to 0.7.8): a landing waits for it.

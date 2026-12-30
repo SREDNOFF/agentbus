@@ -25,7 +25,7 @@
 // answers EPERM (commoncap's ptrace access check wants the caller in the
 // target's namespace, or holding CAP_SYS_PTRACE there), though /proc/<pid>/stat
 // and a signal still work (measured 2026-12-23, Linux 5.15). A runner makes no
-// namespace since 0.7.9, so it reads every process of its user, also one a
+// namespace since 0.8, so it reads every process of its user, also one a
 // runner of 0.7.8 left in the namespace it made: that namespace's owner is the
 // same user, who holds every capability in it.
 //

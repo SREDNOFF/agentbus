@@ -178,7 +178,7 @@ func TestXProcStorageReport(t *testing.T) {
 		t.Errorf("bytes %d, want the folder whole", open.Bytes)
 	}
 	if dirs, err := os.ReadDir(filepath.Join(real, "work", "caches")); len(dirs) != 0 {
-		t.Errorf("agents' caches: %v (%v), want none: no turn uses one since 0.7.9", dirs, err)
+		t.Errorf("agents' caches: %v (%v), want none: no turn uses one since 0.8", dirs, err)
 	}
 	if b, err := os.ReadFile(planted); err != nil || string(b) != "kept by hand\n" {
 		t.Errorf("the planted folder: %q %v", b, err)

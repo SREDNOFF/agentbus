@@ -128,7 +128,7 @@ control. It runs as you there, like your terminal, and reads what your terminal
 reads. Work you do not trust belongs on a machine that holds none of your keys.
 
 **No agent runs in the box any more.** It was a wall round an agent that limited
-where it could write. An agent you saved with it runs without it from 0.7.9.
+where it could write. An agent you saved with it runs without it from 0.8.
 
 [Where agents work, in detail](docs/MODES_AND_AGENTS.md) has the full table.
 

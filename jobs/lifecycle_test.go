@@ -361,7 +361,7 @@ func TestAgentRemovalTakesItsCache(t *testing.T) {
 		t.Fatal(err)
 	}
 	in := func(sp *queue.Spec) { sp.AgentID, sp.AgentMode = ag.ID, settings.ModeDirect }
-	// ranBoxed makes the row of job id one a release before 0.7.9 ran in the box. No newer
+	// ranBoxed makes the row of job id one a release before 0.8 ran in the box. No newer
 	// one makes a cache.
 	ranBoxed := func(id string) {
 		t.Helper()

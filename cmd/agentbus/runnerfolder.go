@@ -18,7 +18,7 @@ import (
 //	<runner folder>/
 //	  state/   the runner's own: its store, identity, folders.json, outbox,
 //	           finishes, home records, blob cache and logs (and walls/,
-//	           what a release before 0.7.9 left).
+//	           what a release before 0.8 left).
 //	  work/    what turns use: copies/ (what a release before 0.7.7 left), scratch/,
 //	           caches/ (one per agent) and homes/ (agents/ and
 //	           sessions/).

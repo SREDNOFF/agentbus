@@ -1,6 +1,7 @@
-- **No agent runs in the box any more.** The box was a wall round an agent that
+- **No agent runs in the box any more.** The notes of 0.7.8 named 0.7.9 for this.
+  There is no 0.7.9: it is in this release. The box was a wall round an agent that
   limited where it could write. An agent you saved with it runs without it from
-  its first turn on 0.7.9. It keeps its id, key, sessions, home and scratches.
+  its first turn on 0.8. It keeps its id, key, sessions, home and scratches.
   It can then read and change what your user account can on its machine. Before
   you update, look at the agents you kept in the box on purpose: move them to a
   machine that holds nothing they may not reach, or remove them.
@@ -13,5 +14,5 @@
   nothing, and `except: ["box"]` skips nothing. A new line that names it is saved
   with a warning. Nothing else a key allows or forbids changes.
 - **If you go back to 0.7.8, look at your agents' box.** An agent you made or
-  changed on 0.7.9 has no box setting, and 0.7.8 runs it in the box. Set
+  changed on 0.8 has no box setting, and 0.7.8 runs it in the box. Set
   `"box": "none"` on it there to run it as before.

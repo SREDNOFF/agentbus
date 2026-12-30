@@ -220,7 +220,7 @@ func (at *attempt) forward(ctx context.Context, session string, final bool) (too
 }
 
 // sendMarked is send, for a control that may not know tool.outside: one before
-// 0.7.9 refuses a batch with a kind it does not know whole, and the turn's record
+// 0.8 refuses a batch with a kind it does not know whole, and the turn's record
 // would be given up for a mark. A release never works for such a control
 // (refuseControl), but a build of no release does. So a batch with marks that
 // control refused goes once more without them.

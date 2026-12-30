@@ -52,7 +52,7 @@ func startDiskRunner(t *testing.T, folders []string, env ...string) *diskRunner 
 	x.setAgentEnv(append([]string{"AGENTBUS_TEST_DISK_FREE=" + file, "ABTEST_FAKE_STDOUT=done", "CLAUDE_CONFIG_DIR=", "ABTEST_FAKE_HOME=1",
 		"ABTEST_FAKE_WRITE=made.txt=made by the turn\n"}, env...)...)
 	root := t.TempDir()
-	// An agent's cache, as a runner before 0.7.9 left it: no turn makes one now.
+	// An agent's cache, as a runner before 0.8 left it: no turn makes one now.
 	built := filepath.Join(root, "work", "caches", "key_00000000000000aa", "go-build", "ab", "out")
 	if err := os.MkdirAll(filepath.Dir(built), 0o700); err != nil {
 		t.Fatal(err)

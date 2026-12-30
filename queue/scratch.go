@@ -7,7 +7,7 @@ package queue
 // work folder (runner/scratch.go), and with no machine named any runner that
 // can run its agent may take the first one.
 //
-// A scratch whose row a release before 0.7.9 marked boxed is a scratch like any
+// A scratch whose row a release before 0.8 marked boxed is a scratch like any
 // other: its turns run in it with its files and no box, and nothing reads the
 // mark (copies.boxed).
 //

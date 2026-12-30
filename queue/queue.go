@@ -135,7 +135,7 @@ const (
 	ReasonTimeout    = "timeout"
 	ReasonExit       = "exit"    // a command (an exec job) exited with a code other than 0
 	ReasonRevoked    = "revoked" // the key it acts with ended before it was taken (live.go)
-	ReasonNoBox      = "box"     // before 0.7.9: its agent asked for no box, and its key did not allow it. Only read
+	ReasonNoBox      = "box"     // before 0.8: its agent asked for no box, and its key did not allow it. Only read
 )
 
 // DefaultTeam is the one team every job and runner belongs to for now. The id

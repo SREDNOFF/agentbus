@@ -11,7 +11,7 @@ import (
 	"github.com/staysup/agentbus/queue"
 )
 
-// box is no field of an agent any more (0.7.9): a request that names it is refused as
+// box is no field of an agent any more (0.8): a request that names it is refused as
 // any unknown field is, whatever its word, and changes nothing. No reply has it.
 func TestARequestThatNamesTheBoxIsRefused(t *testing.T) {
 	t.Parallel()
@@ -40,7 +40,7 @@ func TestARequestThatNamesTheBoxIsRefused(t *testing.T) {
 	}
 }
 
-// An agent a release before 0.7.9 stored, with each word of the box, loads and keeps its id, its key
+// An agent a release before 0.8 stored, with each word of the box, loads and keeps its id, its key
 // and its home; its turns run without the box, and it can be edited. Reading it writes nothing.
 func TestAnAgentStoredWithABoxRunsWithNone(t *testing.T) {
 	t.Parallel()

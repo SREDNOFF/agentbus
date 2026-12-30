@@ -1,7 +1,7 @@
 # Security
 
 This page is for anyone who wants to know what AgentBus protects, what it does
-not, and how to report a problem. It describes AgentBus 0.7.9.
+not, and how to report a problem. It describes AgentBus 0.8.
 
 To report a vulnerability, email **security@staysup.io**. Please do not open a
 public issue for one. [What to send](#report-a-vulnerability).
@@ -27,7 +27,7 @@ from other users of the machine, and from callers with no key:
 machine, and is trusted as you are there. What limits it is the machine it runs
 on, and what its key may do on control. Work you do not trust belongs on a
 machine that holds none of your keys. Control belongs on a machine of its own.
-Before 0.7.9 an agent could run in a box, a wall that limited what it wrote. It
+Before 0.8 an agent could run in a box, a wall that limited what it wrote. It
 is not used any more: [Agents that had the box](#agents-that-had-the-box).
 
 ## What AgentBus does not protect
@@ -115,7 +115,7 @@ the agents it may ask.
 A turn never gets an API key from AgentBus. It gets a token of its own.
 
 **What a policy is not.** It decides what goes through AgentBus's API. It does
-not hold an agent's own processes. A line on `box`, from before 0.7.9, is kept
+not hold an agent's own processes. A line on `box`, from before 0.8, is kept
 and decides nothing.
 
 In this release a line on `Model::` or `Folder::` is kept, with a warning, and
@@ -464,7 +464,7 @@ They are no boundary: the shell of most of these agents can write anywhere.
 ### Agents that had the box
 
 An agent saved with the box runs without it from the first turn after control is
-updated to 0.7.9, also on a runner of 0.7.8. It keeps its id, key, sessions and
+updated to 0.8, also on a runner of 0.7.8. It keeps its id, key, sessions and
 home. On a runner of 0.7.8 its tool's own limits are on until that runner is
 updated too, and a Codex agent cannot hand over commands (`run_command`)
 meanwhile. Before you update, look at the agents you kept in the box on purpose. Move

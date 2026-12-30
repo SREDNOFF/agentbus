@@ -910,7 +910,7 @@ func (at *attempt) path(op string) string {
 }
 
 // ReasonChangesNotKept: a turn ran in a copy as its runner was updated to one that
-// reads none (keptOfCopy), so what it changed there was not kept. It goes in 0.7.9,
+// reads none (keptOfCopy), so what it changed there was not kept. It goes in 0.8,
 // with keptOfCopy.
 const ReasonChangesNotKept = "changes_not_kept"
 

@@ -64,7 +64,7 @@ type Capabilities struct {
 	// Wall is the runner's last probe of the wall it can put around a turn's
 	// processes (package wall, plans/DESIGN_one_wall.md). Nil until its
 	// first wall probe ends, from a runner of a build before 0.6.9, and from one
-	// of 0.7.9 on, which probes for none. It routes nothing.
+	// of 0.8 on, which probes for none. It routes nothing.
 	Wall *WallReport `json:"wall,omitempty"`
 	// Role was RoleConnector for a connector of a build before 0.5. A
 	// runner stored with it is listed as such; none may report it now.

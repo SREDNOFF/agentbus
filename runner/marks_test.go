@@ -24,7 +24,7 @@ func (w *outboxWorld) append(t *testing.T, evs ...event.Event) {
 	}
 }
 
-// The record a runner before 0.7.9 left in its outbox, of a turn on a key: its
+// The record a runner before 0.8 left in its outbox, of a turn on a key: its
 // gateway kept each call, and control's relay recorded each too. The runner that
 // starts after the upgrade sends none of the calls again, a file tool's included,
 // so control has one event for each.

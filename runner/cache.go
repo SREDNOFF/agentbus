@@ -2,7 +2,7 @@ package runner
 
 // Each agent's build and package cache on this machine (#848): one folder,
 // <Config.Caches>/<key> (owndirs.AgentCacheDir), that every turn of the agent
-// in the box used before 0.7.9. No turn uses one now: a turn with no box has the
+// in the box used before 0.8. No turn uses one now: a turn with no box has the
 // account's own caches. What is here clears those an older runner left.
 //
 // It is named by the key those turns acted with (queue.Spec.AgentKey), never by the

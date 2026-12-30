@@ -172,7 +172,7 @@ wall round an agent. It runs as your user account: it can read and write what yo
 can, with the network, Docker and ssh-agent open. Work you do not trust belongs
 on a machine that holds none of your keys.
 
-**The box is not used since 0.7.9.** It was a wall AgentBus built round a turn.
+**The box is not used since 0.8.** It was a wall AgentBus built round a turn.
 
 - **An agent saved with it** keeps its id, key, sessions and home, and runs
   without it.
