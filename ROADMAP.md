@@ -2,7 +2,7 @@
 
 The basic direction. Not a dated plan. Each issue sits in a milestone, so you can see what comes first.
 
-## Done: one developer, many agents (up to 0.7.5)
+## Done: one developer, many agents (up to 0.7.8)
 
 - **Any agent, any model.** Claude Code, Codex, Antigravity and OpenCode, and any model through OpenRouter.
 - **Agents work together.** One agent asks another, from any vendor, to answer, build or check its work.
@@ -14,28 +14,32 @@ The basic direction. Not a dated plan. Each issue sits in a milestone, so you ca
 - **One permission system.** Each agent has its own key, and the key's lines say what it may do, with integrations too.
 - **GitHub without handing out your token.** AgentBus adds it to each call; no agent holds it.
 - **Ready-made agents and integrations,** each saying what it needs.
-
-## Now: simpler, one release at a time
-
 - **0.7.6, tools and automations:** a tool is one action an agent can take, such as asking another agent, and you can add
   your own. An automation runs several in order: on a timer, after an event or when asked.
 - **0.7.7, agents work without copies:** an agent that needs a place of its own works in an empty scratch and opens a
   pull request. This took the place of Copy and Apply, which are gone.
 - **0.7.8, agents from packages:** every new agent starts from a package, has a home of its own, and runs only on a
   machine that has what it needs.
-- **0.7.9, the box goes:** no agent runs in it any more. What limits an agent is the machine it
-  runs on, and what its key may do.
-- **0.7.10, attach a machine:** one command attaches any machine to a control on another
-  network, and it stays attached.
+
+## Now: 0.8, the structure right
+
+One release, when it is solid. There is no 0.7.9: what was planned for it ships in 0.8.
+
+- **The box goes:** no agent runs in it any more. What limits an agent is the machine it runs on, and
+  what its key may do.
+- **Attach a machine:** one command attaches any machine to a control on another network, and it stays
+  attached.
+- **Control on its own server:** it has its own domain, you sign in from any browser, and agents run
+  only on the machines you attach.
+
+Smaller releases, 0.8.1 and on, bring fixes when they are needed.
 
 ## Then
 
-- **0.8, control on its own server:** it has its own domain, you sign in from any browser, and
-  agents run only on the machines you attach.
-- **0.9, a team on one control:** each person's machines and tool logins stay their own, with
-  cost per person and a spend limit on a key.
-- **1.0, one build, three ways to run it:** on one PC, hosted by us for a team, or in your own
-  cloud.
+- **0.9, almost ready for production:** a team on one control. Each person's machines and tool logins
+  stay their own, with cost per person and a spend limit on a key. Then polish.
+- **1.0, production:** one build, three ways to run it: on one PC, hosted by us for a team, or in your
+  own cloud. With a promise on upgrades.
 
 Your own assistant can do each of these with a key, the guide and the API.
 
