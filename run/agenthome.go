@@ -178,7 +178,7 @@ func (a AgentHomes) HoldsOwnLogin(agent ids.AgentID, info harness.Info) bool {
 }
 
 // keychainsLink is the login Keychain's folder, relative to a home: on
-// macOS a session's own home links it (machineHomeLinks).
+// macOS a session's own home linked it up to 0.7.8.
 const keychainsLink = "Library/Keychains"
 
 // UnlinkPerson removes from agent's home every link at a place info's tool

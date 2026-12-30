@@ -69,39 +69,19 @@ func (agy) Info() Info {
 		// $HOME/.gemini; no variable moves that folder. A home of its own
 		// starts signed out (agy then prints a login link and waits).
 		ConfigDir: ".gemini",
-		// In a wall agy runs in the session's own home: before every
-		// command it rewrites ~/.gemini/antigravity-cli/bin/agentapi, which
-		// the person's unwalled agy and its scheduled tasks run later, so the
-		// real home can never be let to it. With HOME at a home holding a
-		// link to the person's login file it works, and that file is never
-		// rewritten: a second run reads it still (agy 1.5.25, 2026-12-07,
-		// srt 0.0.83, macOS 13; HOME moves agy's whole folder). On macOS
-		// since agy 1.5.29 the login is in the Keychain, reached through the
-		// home's Keychains link (agyLoginFile). agy 1.6.1 looks there only
-		// when the home holds its empty marker (agyUnifiedSession), so that
-		// is linked too.
-		WallHome:  true,
+		// Up to 0.7.8 a session's home linked the person's login file and
+		// agy 1.6.1's empty marker (agyUnifiedSession), and on macOS their
+		// Keychains folder. An agent's home that still holds one loses it
+		// (HomeLinks, run's UnlinkPerson).
 		HomeLinks: []string{agyLoginFile, agyUnifiedSession},
 		// agy has no login command: run agy and it asks for a Google
 		// sign-in. On macOS it keeps the login in the Keychain item
-		// "gemini"; on Linux in a file under ~/.gemini (slice 3 of 0.6.11,
-		// 2026-12-02: the unmodified agy passed Google's eligibility check
-		// on its own login, walled in Copy). From agy 1.5.29
-		// (self-updated 2026-12-11, macOS 13) the Keychain item is the only
-		// place: no login file is left under ~/.gemini, so with no item agy
-		// is not logged in (KeychainOnly). agy 1.6.1 (2026-12-20, macOS 13)
-		// keeps it in the same item, now with account "antigravity-unified",
-		// and also writes an empty file, agyUnifiedSession. It looks in the
-		// Keychain only when that file is in its home: a walled turn whose
-		// home had the Keychains link but not the file logged "You are not
-		// logged into Antigravity" at once, never asked the Keychain, and
-		// waited 60 s for a browser sign-in. With the file there, as a link
-		// to the person's, agy usage logged "authenticated via keyring" and
-		// exited 0; agy left the link and the person's file as they were.
-		// So a home without it is not logged in either (KeychainNeeds).
-		Keychain:      []string{"gemini"},
-		KeychainOnly:  true,
-		KeychainNeeds: []string{agyUnifiedSession},
+		// "gemini" (agy 1.5.29, self-updated 2026-12-11, macOS 13; no login
+		// file is left under ~/.gemini), from agy 1.6.1 with account
+		// "antigravity-unified", and it looks there only when its home holds
+		// the empty file agyUnifiedSession (2026-12-20, macOS 13). On Linux
+		// with no Secret Service it keeps the login in a file under ~/.gemini
+		// (slice 3 of 0.6.11, 2026-12-02).
 		// agy has no login subcommand: run with no arguments it asks for a
 		// Google sign-in ("Launch the CLI without arguments to sign in",
 		// agy usage signed out, 1.5.25).
@@ -202,11 +182,9 @@ func (agy) ToolsFiles(t Turn, key string) map[string][]byte {
 
 // agyLoginFile is agy's own login, relative to the home (agy 1.5.25,
 // 2026-12-07). On macOS agy 1.5.29 keeps no such file: its login moved to
-// the Keychain item "gemini" (seen 2026-12-11), which a walled agy reaches
-// through the Keychains link every such home gets (run's machineHomeLinks).
-// The link stays for Linux, where agy with no Secret Service keeps its login
-// in this file (research 2026-11-11), and a person who has no file gets no
-// link.
+// the Keychain item "gemini" (seen 2026-12-11). On Linux, agy with no Secret
+// Service keeps its login in this file (research 2026-11-11). Named for the
+// links of HomeLinks only.
 const agyLoginFile = ".gemini/antigravity-cli/antigravity-oauth-token"
 
 // agyHomeLoginFile is where agy 1.6.1 keeps a login it stores in a file,
@@ -216,9 +194,8 @@ const agyHomeLoginFile = ".gemini/antigravity-cli/antigravity-oauth-token-unifie
 
 // agyUnifiedSession is the empty file agy 1.6.1 writes in its home when it
 // logs in (2026-12-20, macOS 13), and without which it never looks in the
-// Keychain (Info.KeychainNeeds). It holds nothing: the login stays in the
-// Keychain item. A session's home gets a link to the person's file
-// (HomeLinks), so it has the file exactly when the person's home does.
+// Keychain. It holds nothing: the login stays in the Keychain item. Named for
+// the links of HomeLinks only.
 const agyUnifiedSession = ".gemini/antigravity-unified-session"
 
 // agyToolsConfig is where in a workspace root agy reads MCP servers.

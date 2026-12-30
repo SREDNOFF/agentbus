@@ -900,8 +900,8 @@ type Event struct {
 	// real home of the runner's user. A next turn reads it to know which home
 	// holds the vendor's resume (store.Continuation's ResumeOwnLogin).
 	OwnLogin bool `json:"own_login,omitempty" doc:"On run.started: the run ran on its tool's own login, in the real home of the runner's user. Absent for a run on a key, and for a run from before 0.6.11."`
-	// SessionHome, on run.started: the run ran with HOME at the session's
-	// own home in a wall (harness.Info.WallHome), so its vendor's resume is
+	// SessionHome, on run.started up to 0.7.8: the run ran with HOME at the
+	// session's own home in a wall, as agy did, so its vendor's resume is
 	// there whatever its login (store.Continuation's ResumeSessionHome).
 	SessionHome bool `json:"session_home,omitempty" doc:"On run.started: the run ran in a wall with HOME at the session's own home, which its harness needs there. Its vendor's resume is in that home, whatever its login. Absent for every other run."`
 	// AgentHome, on run.started: the run's harness ran in the home of this

@@ -249,11 +249,6 @@ type Config struct {
 	// turn's token or its stand-in. New makes it. Empty: such a turn does not
 	// start.
 	ToolsFiles string
-	// KeychainHas says whether a Keychain item is found with HOME at home
-	// (KeychainHas, which the command wires in), for the start check of a
-	// walled turn on its tool's own login (loginMissing). It reads only
-	// whether the item exists. Nil checks nothing.
-	KeychainHas func(home, item string) (found, known bool)
 	// Logf writes one line to the service log: a child starting and exiting.
 	// It is never given a token, a prompt or the child's output.
 	Logf func(format string, args ...any)
@@ -1873,49 +1868,6 @@ func turnSpec(hint, resumeID, model string, w Writes, prompt string) harness.Tur
 // WallDirect is the wall level every turn records: it runs with no wall
 // (event.Wall). A turn in the box up to 0.7.8 recorded copy.
 const WallDirect = "direct"
-
-// loginMissing is why a turn on its tool's own login, with HOME at home,
-// cannot start: the tool keeps its login only in the Keychain
-// (harness.Info.KeychainOnly), and either none of its items is found from
-// that home, or the home lacks a file without which the tool never looks
-// there (harness.Info.KeychainNeeds). "" when the harness says no such
-// thing, when it is logged in so, or when the Keychain check gave no clear
-// answer (Config.KeychainHas; always so off macOS): then the tool's own
-// error says what happened. It asks only whether an item and each file
-// exist, never what they hold.
-func (e *Engine) loginMissing(info harness.Info, home string) string {
-	if !info.KeychainOnly || len(info.Keychain) == 0 || e.cfg.KeychainHas == nil {
-		return ""
-	}
-	in := false
-	for _, item := range info.Keychain {
-		found, known := e.cfg.KeychainHas(home, item)
-		if !known {
-			return ""
-		}
-		if found {
-			in = true
-			break
-		}
-	}
-	// A file of KeychainNeeds is a link to the person's own (HomeLinks):
-	// Stat follows it, so a link to a file the person no longer has reads
-	// as missing.
-	for _, f := range info.KeychainNeeds {
-		if _, err := os.Stat(filepath.Join(home, f)); err != nil {
-			in = false
-		}
-	}
-	if in {
-		return ""
-	}
-	how := "Log in to " + info.Label + " on this machine"
-	if info.LoginCommand != "" {
-		how = "Run `" + info.LoginCommand + "` on this machine"
-	}
-	return info.Label + " isn't logged in on this machine, so the turn did not start. " +
-		how + ", or give this agent a key."
-}
 
 // commandLimit is the one rule for a command AgentBus runs for turn t (the
 // shell turn run_command asks for, and POST /api/v0/commands): why it would
