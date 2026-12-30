@@ -220,7 +220,7 @@ func opencodePermission(t Turn) orderedRules {
 	}
 	var edit any = "deny"
 	if len(t.Writes.Edit) > 0 {
-		edit = opencodeEdits
+		edit = opencodeEdits(t.Writes.Edit)
 	}
 	r := orderedRules{"bash": orderedRules{"*": "allow"}, "edit": edit, "task": "deny"}
 	// The tool server's tools run without asking: opencode run refuses what
@@ -242,12 +242,18 @@ func opencodePermission(t Turn) orderedRules {
 	return r
 }
 
-// opencodeEdits lets OpenCode's file tools write in the folder and nowhere else.
+// opencodeEdits lets OpenCode's file tools write in folders, the names of the
+// turn's one folder, and nowhere else.
 // OpenCode asks its rules about a file by its path from the folder, or, outside
 // the folder and the git repository around it, by its whole path. So an outside
 // file starts with "/", or with "../" in the same repository. Seen on opencode
 // 2.1.1, 2026-12-30, with a local stand-in model
 // (TestOpenCodeFileToolsStayInTheFolder).
+//
+// It knows the folder by its real path only. A file in it named through a link
+// (/tmp on macOS) is an outside one to it, so each name is allowed too, after the
+// denies: its last rule that fits decides. It takes .. off a path first. A name
+// with a * or a ? would allow more than the folder, and gets no rule.
 //
 // With edit allow alone it wrote outside and asked nothing. Its
 // external_directory rule is not the one to use: denied, it also refuses to read
@@ -256,7 +262,15 @@ func opencodePermission(t Turn) orderedRules {
 // all, so no turn needs the ../ line today: it keeps the rule right by itself.)
 // Two ways stay open: a command can write anywhere, and a file
 // tool follows a link that is in the folder.
-var opencodeEdits = orderedRules{"*": "allow", "../*": "deny", "/*": "deny"}
+func opencodeEdits(folders []string) orderedRules {
+	r := orderedRules{"*": "allow", "../*": "deny", "/*": "deny"}
+	for _, f := range folders {
+		if !strings.ContainsAny(f, "*?") {
+			r[strings.TrimSuffix(f, "/")+"/*"] = "allow"
+		}
+	}
+	return r
+}
 
 // opencodeToolName is a tool's name OpenCode keeps as it is (core/src/tool/
 // runtime.ts, normalizedName), with nothing its rules read as a wildcard.

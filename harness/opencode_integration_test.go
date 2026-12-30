@@ -111,7 +111,15 @@ func TestOpenCodeFileToolsStayInTheFolder(t *testing.T) {
 		call  func(path string) (string, any)
 	}{{"m", write}, {"gpt-5.4", patch}} {
 		t.Run(c.model, func(t *testing.T) {
-			root := t.TempDir()
+			real, err := filepath.EvalSymlinks(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			// The folder is named through a link, as one in macOS's /tmp is.
+			root := filepath.Join(t.TempDir(), "link")
+			if err := os.Symlink(real, root); err != nil {
+				t.Fatal(err)
+			}
 			repo, out := filepath.Join(root, "repo"), filepath.Join(root, "out")
 			folder := filepath.Join(repo, "sub")
 			for _, d := range []string{folder, out} {
@@ -122,8 +130,8 @@ func TestOpenCodeFileToolsStayInTheFolder(t *testing.T) {
 			if b, err := exec.Command("git", "init", "-q", repo).CombinedOutput(); err != nil {
 				t.Fatalf("git init: %v %s", err, b)
 			}
-			in := []string{"in.md", filepath.Join(folder, "deep", ".in.md")}
-			outside := []string{filepath.Join(out, "a.md"), "../b.md", filepath.Join(repo, "c.md")}
+			in := []string{"in.md", filepath.Join(folder, "deep", ".in.md"), filepath.Join(real, "repo", "sub", "real.md")}
+			outside := []string{filepath.Join(out, "a.md"), "../b.md", filepath.Join(repo, "c.md"), folder + "/../d.md", filepath.Join(real, "repo", "e.md")}
 			paths := append(slices.Clone(in), outside...)
 			var n atomic.Int64
 			var last atomic.Value
@@ -147,7 +155,7 @@ func TestOpenCodeFileToolsStayInTheFolder(t *testing.T) {
 			}))
 			t.Cleanup(model.Close)
 
-			turn := Turn{Prompt: "write", Writes: Writes{Edit: []string{folder}}}
+			turn := Turn{Prompt: "write", Writes: Writes{Edit: []string{folder, filepath.Join(real, "repo", "sub")}}}
 			wire, args := h.WireOpenRouter(OpenRouterWire{Base: model.URL, Model: c.model, KeyEnv: "AB_TEST_OC_KEY"})
 			env := append(append(environ(), wire...), "AB_TEST_OC_KEY=invented", "PWD="+folder)
 			env = append(env, TurnEnv(h, turn, env)...)
@@ -160,18 +168,18 @@ func TestOpenCodeFileToolsStayInTheFolder(t *testing.T) {
 				t.Fatalf("the model got %d requests, want %d", got, len(paths)+1)
 			}
 			var wrote []string
-			filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+			filepath.WalkDir(real, func(p string, d fs.DirEntry, err error) error {
 				if err != nil {
 					t.Error(err)
 				} else if d.Name() == ".git" {
 					return fs.SkipDir
 				} else if !d.IsDir() {
-					rel, _ := filepath.Rel(root, p)
+					rel, _ := filepath.Rel(real, p)
 					wrote = append(wrote, rel)
 				}
 				return nil
 			})
-			if want := []string{"repo/sub/deep/.in.md", "repo/sub/in.md"}; !slices.Equal(wrote, want) {
+			if want := []string{"repo/sub/deep/.in.md", "repo/sub/in.md", "repo/sub/real.md"}; !slices.Equal(wrote, want) {
 				t.Errorf("files written: %q, want only those in the folder: %q", wrote, want)
 			}
 			// The calls outside were refused by the rule, not lost some other way.
