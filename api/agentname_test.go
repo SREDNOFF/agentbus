@@ -82,3 +82,29 @@ func TestASessionNamesItsAgentOnceRemovedToo(t *testing.T) {
 		}
 	}
 }
+
+// An automation's step reads the sessions with a key that may read their agent,
+// and the run keeps the answers for others: no agent's name is in them (review
+// P1 of #949).
+func TestARunKeepsNoSessionsAgentName(t *testing.T) {
+	t.Parallel()
+	x := newAutoEnv(t)
+	ag := saveAgent(t, x.env, "POST", "/api/v0/agents", withFile(porter(`{"runner":[{"name":"samtool","how":"h"}]}`, ""), `,"name":"Zebrafinch"`))
+	_, turn, raw := postTurnBody(t, x.env, `{"agent":"`+string(ag.ID)+`","prompt":"hi"}`)
+	if turn.Session == "" {
+		t.Fatalf("no session: %s", raw)
+	}
+	session := string(turn.Session)
+	if code, raw := with(t, x.env, token, "GET", "/api/v0/sessions/"+session, ""); code != http.StatusOK || !strings.Contains(raw, `"agent_name":"Zebrafinch"`) {
+		t.Fatalf("the person is not told the name: %d %s", code, raw)
+	}
+	x.add(t, "package: look\nkind: automation\nversion: 1\ntitle: L\ndescription: L.\non: {call: {}}\nsteps:\n"+
+		"  - {id: one, uses: call_api, with: {method: GET, path: /api/v0/sessions/"+session+"}}\n"+
+		"  - {id: list, uses: call_api, with: {method: GET, path: /api/v0/sessions}}\n")
+	run := x.run(t, token, "look", `{}`)
+	x.want(t, run, "completed", "completed", "completed")
+	code, kept := with(t, x.env, token, "GET", "/api/v0/automations/runs/"+run, "")
+	if code != http.StatusOK || strings.Count(kept, session) < 2 || strings.Contains(kept, "Zebrafinch") || strings.Contains(kept, "agent_name") {
+		t.Errorf("the run keeps: %d %s", code, kept)
+	}
+}

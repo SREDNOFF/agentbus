@@ -62,6 +62,8 @@ func TestLoginEndedNamesTheToolTheMachineAndTheCure(t *testing.T) {
 			"Codex's login on build-box no longer works. Run `codex login` there, then send again. Codex said: " + codexRanOut},
 		{"codex, by the 401, it wrote nothing", "codex", "", 401, "Your authentication token\nerror: has expired.", machine,
 			"Codex's login on build-box no longer works. Run `codex login` there, then send again. The vendor said: error: has expired."},
+		{"codex, by the 401, with no line to show", "codex", "", 401, "  - item", machine,
+			"Codex's login on build-box no longer works. Run `codex login` there, then send again."},
 		{"agy, by the 401 alone", "agy", "words never seen before", 401, "", machine,
 			"Antigravity's login on build-box no longer works. Run `agy` there, then send again. Antigravity said: words never seen before"},
 		{"agy, the home's login", "agy", "", 401, "", home, "Antigravity's login for this agent on build-box" + copyIt},

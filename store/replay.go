@@ -525,7 +525,7 @@ func (s *Store) LastAnswer(session, turn string) (status int, why string, err er
 			AND kind IN ('model.requested', 'vendor.called') ORDER BY seq DESC LIMIT 1),
 		answer AS (SELECT data FROM last WHERE kind = 'vendor.called'
 			UNION ALL SELECT r.data FROM last JOIN events r ON r.session = ?1 AND r.turn = ?2 AND r.kind = 'model.responded'
-				AND json_extract(r.data, '$.exchange') = json_extract(last.data, '$.exchange')
+				AND COALESCE(json_extract(r.data, '$.exchange'), '') = COALESCE(json_extract(last.data, '$.exchange'), '')
 			WHERE last.kind = 'model.requested')
 		SELECT COALESCE(json_extract(data, '$.status'), 0), COALESCE(json_extract(data, '$.error'), ''),
 			COALESCE(json_extract(data, '$.error_of.author'), '') FROM answer LIMIT 1`, session, turn).Scan(&status, &why, &author)

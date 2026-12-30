@@ -110,11 +110,11 @@ func loginEnded(info harness.Info, line string, status int, why, machine string,
 				" was refused. Set it again on the Models page in the cockpit, then send again."
 		})
 	}
-	switch {
-	case line != "":
+	if line != "" {
 		return event.ErrorLine(ours + " " + info.Label + " said: " + line)
-	case why != "":
-		return event.ErrorLine(ours + " The vendor said: " + event.ErrorLine(why))
+	}
+	if why = event.ErrorLine(why); why != "" {
+		return event.ErrorLine(ours + " The vendor said: " + why)
 	}
 	return ours
 }

@@ -47,9 +47,11 @@ func (a *API) namedAgents(c *caller) (func(id string) namedAgent, error) {
 }
 
 // withAgentNames puts on each of rows its agent's name, for a caller that may
-// read the agent: read now, in one read for them all, and never stored.
+// read the agent: read now, in one read for them all, and never stored. An
+// answer that goes into the record names none (caller.saved): others read it
+// there, who may not read the agent.
 func (a *API) withAgentNames(c *caller, rows []*Session) error {
-	if a.cfg.Queue == nil || len(rows) == 0 {
+	if a.cfg.Queue == nil || len(rows) == 0 || c.saved {
 		return nil
 	}
 	of, err := a.namedAgents(c)
