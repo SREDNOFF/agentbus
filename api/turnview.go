@@ -40,10 +40,9 @@ type Turn struct {
 	NotBefore *time.Time `json:"not_before,omitempty" doc:"For a queued turn with a start time, such as one that continues a turn whose vendor could not be reached: the turn starts no earlier than this. Past it and still queued, it waits as any turn does. Absent when it has no start time, and once a runner took it or it ended."`
 	// Machine is filled by withMachines alone, for the list and the single turn.
 	Machine string `json:"machine,omitempty" doc:"The machine the turn ran on (con_ and 16 hex digits), as id in GET /api/v0/runners names it: the runner on its turn.taken, the latest one if there are several. For a turn that still waits, the machine that will run it, when only one may: the one its folder or its session's earlier work is on. A machine removed since is still named. Absent means not known: any machine may still take the turn, it ended before a runner started on it, or the record does not say, as for a turn from before 0.7.2, the first to record turn.taken."`
-	// WaitReason and WaitWhy are filled by withMachines alone, for a turn
-	// that waits for its agent's needs, or for a machine whose runner is
-	// finishing.
-	WaitReason string `json:"wait_reason,omitempty" doc:"For a queued turn: why it waits, besides jobs ahead of it, when that is known. runner_finishing: the runner of the machine it will run on (machine) was asked to stop and finishes its running turns first, taking no new ones, as at an upgrade (finishing in GET /api/v0/runners): the runner is being replaced, and the turn starts on the next one once those turns have ended. needs_unmet: no connected machine it may run on has all that its agent's package needs (from.needs on the agent), or none has said yet; it starts on the first that has. Needs never end a turn. Absent when nothing is known of it, as for a turn that waits for a free runner."`
+	// waiting explains a command's wait. withMachines gives the agent's
+	// needs and the replacement of a runner precedence over it.
+	WaitReason string `json:"wait_reason,omitempty" doc:"For a queued turn: why it waits, when known. runner_finishing: the runner of the machine it will run on (machine) was asked to stop and finishes its running turns first, taking no new ones, as at an upgrade (finishing in GET /api/v0/runners): the runner is being replaced, and the turn starts on the next one once those turns have ended. needs_unmet: no connected machine it may run on has all that its agent's package needs (from.needs on the agent), or none has said yet; it starts on the first that has. Needs never end a turn. A command handed over by run_command can also say workspace_command when another command is ahead in its workspace, even when all places are busy, or delegated_capacity when nothing is ahead and all delegated places on its machine are busy. needs_unmet and runner_finishing take precedence. Absent when the reason is unknown."`
 	WaitWhy    string `json:"wait_why,omitempty" doc:"wait_reason in words for the person, such as: The runner of build-box is being replaced: new turns start when its running turns end (1 still running). For needs_unmet it says what is missing and how to get it, in at most 300 bytes, and names a machine and what is on it only to a key that may list machines (listRunners). What an agent made from a package file needs is told only to a key that may read the agent (getAgent or listAgents). A step of an automation, whose answer the record keeps, is told neither. Absent with wait_reason."`
 }
 
@@ -153,7 +152,22 @@ func (a *API) waiting(j queue.Job) Turn {
 	}
 	v := a.view(t, &j)
 	if j.State == queue.Queued && j.Kind == queue.KindTurn {
-		v.Ahead, _ = a.turnsAhead(j.ID)
+		if queue.HandedOver(j) {
+			wait, err := a.cfg.Queue.CommandWait(queue.DefaultTeam, j.ID)
+			if err != nil {
+				v.Ahead, _ = a.turnsAhead(j.ID)
+			} else {
+				v.Ahead = wait.Ahead
+				switch {
+				case wait.Command:
+					v.WaitReason, v.WaitWhy = "workspace_command", "Another command in this workspace must finish first."
+				case wait.Slot:
+					v.WaitReason, v.WaitWhy = "delegated_capacity", "All delegated places on this machine are busy."
+				}
+			}
+		} else {
+			v.Ahead, _ = a.turnsAhead(j.ID)
+		}
 		if !j.Taken {
 			v.NotBefore = j.NotBefore
 		}
@@ -281,6 +295,8 @@ func (a *API) withMachines(c *caller, turns []Turn) error {
 		// Only a machine's id is answered, never a sign-in's (run_...).
 		if queue.ConnectorShape.MatchString(taken[i]) {
 			t.Machine = taken[i]
+			// A take recorded since waiting read the queue supersedes that wait.
+			t.WaitReason, t.WaitWhy = "", ""
 		} else if t.StartedSeq == 0 && t.Ended == nil {
 			waits = append(waits, t.ID)
 		}
@@ -331,7 +347,7 @@ func (a *API) withMachines(c *caller, turns []Turn) error {
 	}
 	for i := range turns {
 		t := &turns[i]
-		if w, ok := why[t.Machine]; ok && waiting[t.ID] && t.WaitReason == "" {
+		if w, ok := why[t.Machine]; ok && waiting[t.ID] && t.WaitReason != waitNeedsUnmet {
 			t.WaitReason, t.WaitWhy = waitRunnerFinishing, w
 		}
 	}
